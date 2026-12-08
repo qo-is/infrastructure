@@ -1,17 +1,23 @@
 { lib, ... }:
-{
-  nodes.machine = {
+let
+  inherit (lib)
+    attrNames
+    attrValues
+    concatStringsSep
+    filter
+    hasPrefix
+    mkForce
+    ;
+
+  lanzabooteNode = {
     virtualisation.useEFIBoot = true;
-    virtualisation.tpm.enable = true; # swtpm, needed for measured boot / pcrlock
+    virtualisation.tpm.enable = true;
     system.switch.enable = true;
 
     boot.loader.efi.canTouchEfiVariables = true;
-    boot.loader.timeout = lib.mkForce 0;
+    boot.loader.timeout = mkForce 0;
 
-    # Stand-in for the second ESP; doesn't need to be a real partition since
-    # the install step just needs a writable mount point to copy signed
-    # artifacts into (matches how upstream's own extra-efi-partitions test
-    # exercises this - /boot2 there also isn't a dedicated partition).
+    # Mount point stand-in for a second ESP, as in upstream's extra-efi-partitions test.
     fileSystems."/boot2" = {
       device = "none";
       fsType = "tmpfs";
@@ -21,5 +27,41 @@
       enable = true;
       extraEfiSysMountPoints = [ "/boot2" ];
     };
+  };
+in
+{ config, ... }:
+let
+  luksConfig = config.nodes.luksEvalOnly;
+in
+{
+  nodes.machine = lanzabooteNode;
+
+  # Never started: initrd would wait for the LUKS devices forever. Only its
+  # evaluated config is inspected through `args`.
+  nodes.luksEvalOnly = {
+    imports = [ lanzabooteNode ];
+    # The default VM filesystems force boot.initrd.luks.devices to be empty.
+    virtualisation.useDefaultFilesystems = false;
+    virtualisation.fileSystems."/" = {
+      device = "/dev/vda";
+      fsType = "ext4";
+    };
+    boot.initrd.systemd.enable = true;
+    boot.initrd.luks.devices = {
+      alpha.device = "/dev/vdb";
+      beta.device = "/dev/vdc";
+    };
+  };
+
+  args = {
+    luksCrypttabOpts = concatStringsSep ";" (
+      map (device: concatStringsSep "," device.crypttabExtraOpts) (
+        attrValues luksConfig.boot.initrd.luks.devices
+      )
+    );
+    primaryCryptenrollDevice = luksConfig.boot.lanzaboote.measuredBoot.autoCryptenroll.device;
+    cryptenrollServices = concatStringsSep "," (
+      filter (hasPrefix "auto-cryptenroll") (attrNames luksConfig.systemd.services)
+    );
   };
 }

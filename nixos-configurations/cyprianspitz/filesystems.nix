@@ -24,10 +24,5 @@
     extraEfiSysMountPoints = [
       config.disko.devices.disk.system-2.content.partitions.boot.content.mountpoint
     ];
-
-    autoCryptenroll.devices = {
-      system = config.boot.initrd.luks.devices.crypted_system.device;
-      data = config.boot.initrd.luks.devices.crypted_data.device;
-    };
   };
 }

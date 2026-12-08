@@ -1,4 +1,20 @@
-def test(machine, subtest):
+def test(
+    machine,
+    luksEvalOnly,
+    luksCrypttabOpts,
+    primaryCryptenrollDevice,
+    cryptenrollServices,
+    subtest,
+):
+    with subtest("all initrd LUKS devices wait for the TPM2 when unlocking"):
+        assert luksCrypttabOpts == "tpm2-device=auto;tpm2-device=auto", luksCrypttabOpts
+
+    with subtest("every initrd LUKS device gets a TPM2 cryptenroll service"):
+        assert primaryCryptenrollDevice == "/dev/vdb", primaryCryptenrollDevice
+        assert cryptenrollServices == "auto-cryptenroll,auto-cryptenroll-beta", (
+            cryptenrollServices
+        )
+
     machine.start()
     machine.wait_for_unit("multi-user.target")
 
@@ -45,3 +61,9 @@ def test(machine, subtest):
         # checked at all: it's unreliable in this VM/OVMF setup, which has no
         # /sys/kernel/security/tpm0/binary_bios_measurements event log).
         machine.succeed("test -f /var/lib/systemd/pcrlock.json")
+
+    with subtest("TPM2 cryptenroll waits for Secure Boot to be active"):
+        machine.succeed(
+            "systemctl show -p ConditionResult auto-cryptenroll.service"
+            " | grep -c ConditionResult=no"
+        )
