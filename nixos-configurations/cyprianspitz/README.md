@@ -2,7 +2,8 @@
 
 ## Operations {#\_operations}
 
-Reboot requires passphrase.
+Reboots unlock the disks via TPM2 ([Secure Boot and TPM2 Disk Unlock](../../nixos-modules/lanzaboote/README.md)).
+After firmware updates or firmware setting changes, the next boot requires the passphrase.
 
 ```bash
 # Get HDD Password:
