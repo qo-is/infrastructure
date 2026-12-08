@@ -31,5 +31,5 @@ jobs:
             echo "Nothing to update"
             exit 0
           fi
-          git -c user.name="qo.is CI" -c user.email="sysadmin+ci@qo.is" commit -m "Lock file maintenance"
+          git -c user.name="qo.is CI" -c user.email="sysadmin+ci@qo.is" commit --no-verify -m "Lock file maintenance"
           git push --force origin "HEAD:refs/heads/$UPDATE_BRANCH"
