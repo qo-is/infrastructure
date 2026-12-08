@@ -16,6 +16,7 @@ in
         profiles.system-ci = {
           sshUser = "root";
           user = "root";
+          profilePath = "/nix/var/nix/profiles/system";
           activationTimeout = 300;
           confirmTimeout = 60;
           remoteBuild = true;

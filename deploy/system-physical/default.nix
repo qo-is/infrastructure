@@ -16,6 +16,7 @@ in
         profiles.system-physical = {
           sshUser = "root";
           user = "root";
+          profilePath = "/nix/var/nix/profiles/system";
           activationTimeout = 600;
           confirmTimeout = 120;
           remoteBuild = true;
