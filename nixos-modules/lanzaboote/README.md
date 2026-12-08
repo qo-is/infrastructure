@@ -31,11 +31,31 @@ The keys and the TPM2 policy enroll themselves, apart from one physical step:
    to switch to Setup Mode.
 1. Reboot. systemd-boot enrolls the prepared keys (`secure-boot-enroll force`). Unlock with the passphrase
    once more. `bootctl status` should now report `Secure Boot: enabled (user)`.
-1. `auto-cryptenroll*.service` units now add a TPM2 keyslot to each LUKS device.
-   Check with `systemd-cryptenroll <device>`.
+1. Add the first TPM2 keyslot to each LUKS device by hand. The `auto-cryptenroll*.service` units
+   unlock the device through an existing TPM2 keyslot, so they cannot enroll a passphrase-only device:
+   ```bash
+   systemd-cryptenroll --tpm2-device=auto --tpm2-pcrlock=/var/lib/systemd/pcrlock.json <device>
+   ```
+   `systemd-cryptenroll <device>` should list a `password` and a `tpm2` slot.
 1. Reboot. The LUKS devices unlock without a passphrase.
+
+With several ESPs, `prepare-sb-auto-enroll` only writes the keys to the primary one
+([lanzaboote#651](https://github.com/nix-community/lanzaboote/issues/651)), so boot from the primary ESP for the
+key enrollment or copy `loader/keys/auto/` to the others.
 
 ## Re-Enrollment
 
-The cryptenroll services run once. To re-enroll a device (e.g. after replacing the TPM or clearing it),
-remove `/var/lib/auto-cryptenroll/1` (first device) or `/var/lib/auto-cryptenroll-<name>/1` and reboot.
+The TPM2 policy lives in an NV index that `systemd-pcrlock` updates in place, so new generations
+and enrolled keyslots keep working without re-enrollment.
+
+After replacing or clearing the TPM, or when the policy got out of sync (e.g. the boot loader install
+fails with `None of the alternative values for PCR 4 encoded in policy match the current TPM state`),
+reinitialize the policy and re-enroll every device:
+
+```bash
+/run/current-system/systemd/lib/systemd/systemd-pcrlock remove-policy
+rm /var/lib/systemd/pcrlock.json
+/run/current-system/bin/switch-to-configuration boot # Or deploy, recreates the policy
+systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto \
+  --tpm2-pcrlock=/var/lib/systemd/pcrlock.json <device> # Prompts for the passphrase
+```
