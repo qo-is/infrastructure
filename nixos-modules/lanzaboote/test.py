@@ -44,6 +44,23 @@ def test(
         )
         assert "Kernel Type: uki" in out
 
+    with subtest("both ESPs get UKIs matching the shared pcrlock component"):
+        uki = "$(echo /boot/EFI/Linux/nixos-generation-1-*.efi)"
+        pe_offset = machine.succeed(f"od -An -tu4 -j60 -N4 {uki}").strip()
+        time_date_stamp = machine.succeed(
+            f"od -An -tu4 -j$(({pe_offset} + 8)) -N4 {uki}"
+        ).strip()
+        assert time_date_stamp == "1", time_date_stamp
+
+        def authenticode_lock(esp):
+            return machine.succeed(
+                "/run/current-system/systemd/lib/systemd/systemd-pcrlock lock-pe"
+                f" --pcrlock=/dev/stdout {esp}/EFI/Linux/nixos-generation-1-*.efi"
+            )
+
+        primary, secondary = authenticode_lock("/boot"), authenticode_lock("/boot2")
+        assert primary == secondary, (primary, secondary)
+
     with subtest(
         "keys are prepared for firmware auto-enrollment without forcing a reboot"
     ):
