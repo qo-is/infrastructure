@@ -74,3 +74,15 @@ Then remove the override.
 
 If the fix is a patch without a version change, set `fixedIn = null`.
 Then no check occurs. Remove the override manually when stable has the patch.
+
+## Remove an insecure dependency
+
+If nixpkgs marks a package as insecure that we do not use, remove it from the option that adds it.
+Use `warnWhenSecure` from `lib.nix`: it warns when the package has no `knownVulnerabilities` anymore.
+Then remove the workaround.
+
+Current workarounds:
+
+- `cloud-hypervisor` in `systemd.services.virtchd.path`:
+  the libvirtd module always adds it, but our hosts use QEMU only.
+  Fixed in nixpkgs `master` (55.0), not yet in `release-26.05`.
