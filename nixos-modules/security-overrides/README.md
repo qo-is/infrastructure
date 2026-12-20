@@ -27,6 +27,11 @@ nix flake prefetch github:NixOS/nixpkgs/<rev>
 In `default.nix`, set the package option of the service with `securityOverride`.
 Use the option of the service (for example `services.nginx.package`), not an overlay.
 An overlay causes a rebuild of all packages that use the package.
+The helpers `securityOverride` and `nixpkgsAt` are in `lib.nix`:
+
+```nix
+inherit (import ./lib.nix { inherit lib pkgs; }) nixpkgsAt securityOverride;
+```
 
 ```nix
 services.nginx.package = securityOverride {
