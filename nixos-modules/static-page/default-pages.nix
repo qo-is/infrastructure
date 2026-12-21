@@ -7,7 +7,7 @@
   qois.static-page.pages = lib.mkDefault {
     "travels.fabianhauser.ch" = {
       sso = {
-        group = "fabian-travels";
+        group = "static-page-travels-fabianhauser-ch";
         port = 4181;
       };
       authorizedKeys = [

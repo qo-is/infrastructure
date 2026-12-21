@@ -9,13 +9,6 @@ Members of the groups in `roles` may log in; `allowedGroups` lists the `groups` 
 nginx lets through. The virtual host's content (root, locations, TLS) is configured by the
 using module.
 
-Instances:
-
-| Instance | Site | Group |
-| ------------------------- | --------------------------------------------------- | ---------------- |
-| `prometheus` | [prometheus.qo.is](https://prometheus.qo.is) | `sysadmin` |
-| `travels-fabianhauser-ch` | [travels.fabianhauser.ch](https://travels.fabianhauser.ch) | `fabian-travels` |
-
 ## Secrets
 
 Per instance, a client secret shared with kanidm and a cookie secret of the serving host:
@@ -33,5 +26,5 @@ sops set private/nixos-configurations/lindberg-webapps/secrets.sops.yaml \
 Add persons to the instance's group, e.g.:
 
 ```bash
-kanidm group add-members fabian-travels firstname.lastname
+kanidm group add-members static-page-travels-fabianhauser-ch firstname.lastname
 ```
