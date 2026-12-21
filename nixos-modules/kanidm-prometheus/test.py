@@ -11,7 +11,7 @@ def test(acme, server, caFile, prometheusDomain, kanidmDomain, subtest, **_):
     server.wait_for_unit("prometheus.service")
     server.wait_for_unit("alertmanager.service")
     server.wait_for_unit("nginx.service")
-    server.wait_for_unit("oauth2-proxy.service")
+    server.wait_for_unit("oauth2-proxy-prometheus.service")
     server.wait_for_open_port(4180)
 
     with subtest("unauthenticated-redirect"):

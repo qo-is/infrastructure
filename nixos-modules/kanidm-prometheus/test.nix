@@ -8,9 +8,9 @@ in
 
   kanidmFixture = {
     oauth2Secrets.prometheus = "snakeoilOauth2Secret";
-    secrets.oauth2-proxy.cookie-secret = "snakeoilCookieSecret0123456789ab";
+    secrets.oauth2-proxy.prometheus.cookie-secret = "snakeoilCookieSecret0123456789ab";
     # oauth2-proxy fetches kanidm's discovery document.
-    pebbleCaClients = [ "oauth2-proxy" ];
+    pebbleCaClients = [ "oauth2-proxy-prometheus" ];
   };
 
   args = { inherit prometheusDomain; };

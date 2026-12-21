@@ -6,12 +6,7 @@ This module enables the main Prometheus server which scrapes and stores time ser
 
 Prometheus: https://prometheus.qo.is, Alertmanager: https://prometheus.qo.is/alertmanager/ (kanidm `sysadmin` login).
 
-oauth2-proxy cookie secret:
-
-```bash
-sops set private/nixos-configurations/lindberg-webapps/secrets.sops.yaml \
-  '["oauth2-proxy"]["cookie-secret"]' "\"$(openssl rand -hex 16)\""
-```
+The login goes through [kanidm-oauth2-proxy](../kanidm-oauth2-proxy/README.md) instance `prometheus`.
 
 ## Storage
 
