@@ -22,6 +22,7 @@ ______________________________________________________________________
 - [KanIDm](nixos-modules/kanidm/README.md)
 - [Nextcloud](nixos-modules/cloud/README.md)
 - [Nix Caches](nixos-configurations/lindberg-build/applications/README.md)
+- [Single Sign-On Proxy](nixos-modules/kanidm-oauth2-proxy/README.md)
 - [Static Pages](nixos-modules/static-page/README.md)
 - [VPN](nixos-modules/vpn-server/README.md)
 - [Vaultwarden](nixos-modules/vault/README.md)

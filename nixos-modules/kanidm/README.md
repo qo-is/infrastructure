@@ -44,10 +44,13 @@ sops set private/nixos-modules/kanidm/lindberg-webapps.sops.yaml \
   '["kanidm"]["oauth2"]["forgejo"]' "\"$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48)\""
 sops set private/nixos-modules/kanidm/lindberg-webapps.sops.yaml \
   '["kanidm"]["oauth2"]["prometheus"]' "\"$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48)\""
+sops set private/nixos-modules/kanidm/lindberg-webapps.sops.yaml \
+  '["kanidm"]["oauth2"]["travels-fabianhauser-ch"]' "\"$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48)\""
 ```
 
 Relying parties are declared with `qois.kanidm-relying-party.<name>` (see
 `nixos-modules/kanidm-relying-party`), which provisions the client and both secret copies.
+Sites without their own OIDC support go through [kanidm-oauth2-proxy](../kanidm-oauth2-proxy/README.md).
 
 ## Administration
 
