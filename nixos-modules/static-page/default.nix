@@ -11,14 +11,33 @@ let
     getAttr
     head
     mapAttrs
+    filterAttrs
+    mapAttrs'
     mapAttrsToList
     mkEnableOption
     mkIf
+    mkMerge
     mkOption
+    nameValuePair
     pipe
+    replaceStrings
     tail
     types
     ;
+
+  ssoType = types.submodule {
+    options = {
+      group = mkOption {
+        type = types.str;
+        description = "kanidm group whose members may view the page. It is provisioned.";
+      };
+
+      port = mkOption {
+        type = types.port;
+        description = "Loopback port of the page's oauth2-proxy instance.";
+      };
+    };
+  };
 
   cfg = config.qois.static-page;
 in
@@ -52,6 +71,12 @@ in
               default = [ ];
               description = "SSH keys for deployment";
             };
+
+            sso = mkOption {
+              type = types.nullOr ssoType;
+              default = null;
+              description = "Restricts the page to a kanidm group, or leaves it public if null.";
+            };
           };
         }
 
@@ -64,104 +89,125 @@ in
       };
     };
 
-  config = mkIf cfg.enable (
-    let
-      pageConfigs = concatMapAttrs (
-        _name: page:
-        let
-          user = "${config.services.nginx.user}-${page.domain}";
-          home = "/var/lib/${user}";
-        in
-        {
-          "${page.domain}" = page // {
-            inherit home;
-            inherit user;
-            root = "${home}/.local/state/nix/profiles/webroot";
-          };
-        }
-      ) cfg.pages;
-
-    in
+  config = mkMerge [
     {
-      networking.hosts."127.0.0.1" = pipe pageConfigs [
-        attrValues
-        (map (page: [ page.domain ] ++ page.domainAliases))
-        flatten
-      ];
-
-      users = {
-        groups = concatMapAttrs (
+      qois.kanidm-oauth2-proxy = pipe cfg.pages [
+        (filterAttrs (_name: page: page.sso != null))
+        (mapAttrs' (
           _name:
-          { user, ... }:
-          {
-            "${user}" = { };
+          { domain, sso, ... }:
+          nameValuePair (replaceStrings [ "." ] [ "-" ] domain) {
+            enable = true;
+            inherit domain;
+            inherit (sso) port;
+            displayName = domain;
+            roles.${sso.group} = [ sso.group ];
+            allowedGroups = [ sso.group ];
+            consumer.enable = cfg.enable;
           }
-        ) pageConfigs;
-        users = {
-          ${config.services.nginx.user}.extraGroups = mapAttrsToList (_domain: getAttr "user") pageConfigs;
-        }
-        // (concatMapAttrs (
-          _name:
-          {
-            user,
-            home,
-            authorizedKeys,
-            ...
-          }:
-          {
-            ${user} = {
-              inherit home;
-              isSystemUser = true;
-              useDefaultShell = true;
-              homeMode = "750";
-              createHome = true;
-              group = user;
-              openssh.authorizedKeys.keys = authorizedKeys;
-            };
-          }
-        ) pageConfigs);
-      };
-
-      qois.telegraf.serviceInputs.x509_cert = [
-        {
-          sources = pipe cfg.pages [
-            attrValues
-            (map (page: [ "https://${page.domain}:443" ] ++ map (d: "https://${d}:443") page.domainAliases))
-            flatten
-          ];
-        }
+        ))
       ];
-
-      services.nginx = {
-        enable = true;
-        virtualHosts =
-          let
-            defaultVhostConfig = {
-              enableACME = true;
-              forceSSL = true;
-            };
-            mkVhost =
-              { root, ... }:
-              defaultVhostConfig
-              // {
-                inherit root;
-              };
-            mkAliasVhost =
-              { domainAliases, domain, ... }:
-              if (domainAliases == [ ]) then
-                { }
-              else
-                {
-                  "${head domainAliases}" = defaultVhostConfig // {
-                    serverAliases = tail domainAliases;
-                    globalRedirect = domain;
-                  };
-                };
-            aliasVhosts = concatMapAttrs (_name: mkAliasVhost) pageConfigs;
-
-          in
-          aliasVhosts // (mapAttrs (_name: mkVhost) pageConfigs);
-      };
     }
-  );
+
+    (mkIf cfg.enable (
+      let
+        pageConfigs = concatMapAttrs (
+          _name: page:
+          let
+            user = "${config.services.nginx.user}-${page.domain}";
+            home = "/var/lib/${user}";
+          in
+          {
+            "${page.domain}" = page // {
+              inherit home;
+              inherit user;
+              root = "${home}/.local/state/nix/profiles/webroot";
+            };
+          }
+        ) cfg.pages;
+
+      in
+      {
+        networking.hosts."127.0.0.1" = pipe pageConfigs [
+          attrValues
+          (map (page: [ page.domain ] ++ page.domainAliases))
+          flatten
+        ];
+
+        users = {
+          groups = concatMapAttrs (
+            _name:
+            { user, ... }:
+            {
+              "${user}" = { };
+            }
+          ) pageConfigs;
+          users = {
+            ${config.services.nginx.user}.extraGroups = mapAttrsToList (_domain: getAttr "user") pageConfigs;
+          }
+          // (concatMapAttrs (
+            _name:
+            {
+              user,
+              home,
+              authorizedKeys,
+              ...
+            }:
+            {
+              ${user} = {
+                inherit home;
+                isSystemUser = true;
+                useDefaultShell = true;
+                homeMode = "750";
+                createHome = true;
+                group = user;
+                openssh.authorizedKeys.keys = authorizedKeys;
+              };
+            }
+          ) pageConfigs);
+        };
+
+        qois.telegraf.serviceInputs.x509_cert = [
+          {
+            sources = pipe cfg.pages [
+              attrValues
+              (map (page: [ "https://${page.domain}:443" ] ++ map (d: "https://${d}:443") page.domainAliases))
+              flatten
+            ];
+          }
+        ];
+
+        services.nginx = {
+          enable = true;
+          virtualHosts =
+            let
+              defaultVhostConfig = {
+                enableACME = true;
+                forceSSL = true;
+              };
+              mkVhost =
+                { root, ... }:
+                defaultVhostConfig
+                // {
+                  inherit root;
+                };
+              mkAliasVhost =
+                { domainAliases, domain, ... }:
+                if (domainAliases == [ ]) then
+                  { }
+                else
+                  {
+                    "${head domainAliases}" = defaultVhostConfig // {
+                      serverAliases = tail domainAliases;
+                      globalRedirect = domain;
+                    };
+                  };
+              aliasVhosts = concatMapAttrs (_name: mkAliasVhost) pageConfigs;
+
+            in
+            aliasVhosts // (mapAttrs (_name: mkVhost) pageConfigs);
+        };
+      }
+    ))
+  ];
 }

@@ -5,9 +5,15 @@
 {
 
   qois.static-page.pages = lib.mkDefault {
-    "travels.fabianhauser.ch".authorizedKeys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA3TNZC9PuzDfg1gWV/71hZ6b/w3mCKelrjrZDoyhf0F ci@git.qo.is"
-    ];
+    "travels.fabianhauser.ch" = {
+      sso = {
+        group = "fabian-travels";
+        port = 4181;
+      };
+      authorizedKeys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA3TNZC9PuzDfg1gWV/71hZ6b/w3mCKelrjrZDoyhf0F ci@git.qo.is"
+      ];
+    };
     "fabianhauser.ch" = {
       domainAliases = [
         "www.fabianhauser.ch"
