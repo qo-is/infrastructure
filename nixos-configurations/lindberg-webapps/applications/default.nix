@@ -11,6 +11,10 @@
   qois.kanidm-grafana.enable = true;
   qois.kanidm-forgejo.enable = true;
   qois.kanidm-prometheus.enable = true;
+  qois.kanidm-nextcloud = {
+    enable = true;
+    consumerHost = "lindberg-nextcloud";
+  };
   qois.static-page.enable = true;
   qois.postgresql.package = pkgs.postgresql_18;
   qois.postgresql.upgradeFrom = pkgs.postgresql_15;

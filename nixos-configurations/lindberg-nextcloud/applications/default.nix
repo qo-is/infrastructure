@@ -8,4 +8,5 @@
     enable = true;
     package = pkgs.nextcloud35;
   };
+  qois.kanidm-nextcloud.enable = true;
 }
