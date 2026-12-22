@@ -47,7 +47,7 @@ in
   options.qois.static-page =
     let
       pageType =
-        { name, ... }:
+        { name, config, ... }:
         {
           options = {
             domain = mkOption {
@@ -56,7 +56,18 @@ in
               description = ''
                 Primary domain, under which the site is served.
                 Only ASCII Domains are supported at this time.
-                Note that changing this changes the vhost root /var/lib/nginx-$domain/.local/state/nix/profiles/webroot and the ssh user to "nginx-$domain".
+                Note that changing this changes the default id.
+              '';
+            };
+
+            id = mkOption {
+              type = types.str;
+              default = config.domain;
+              defaultText = "domain";
+              description = ''
+                Short identifier of the page, naming its ssh user "nginx-$id" (at most 31 characters),
+                its vhost root /var/lib/nginx-$id/.local/state/nix/profiles/webroot
+                and its kanidm-oauth2-proxy instance (dots replaced by dashes).
               '';
             };
 
@@ -95,8 +106,13 @@ in
         (filterAttrs (_name: page: page.sso != null))
         (mapAttrs' (
           _name:
-          { domain, sso, ... }:
-          nameValuePair (replaceStrings [ "." ] [ "-" ] domain) {
+          {
+            id,
+            domain,
+            sso,
+            ...
+          }:
+          nameValuePair (replaceStrings [ "." ] [ "-" ] id) {
             enable = true;
             inherit domain;
             inherit (sso) port;
@@ -114,7 +130,7 @@ in
         pageConfigs = concatMapAttrs (
           _name: page:
           let
-            user = "${config.services.nginx.user}-${page.domain}";
+            user = "${config.services.nginx.user}-${page.id}";
             home = "/var/lib/${user}";
           in
           {
