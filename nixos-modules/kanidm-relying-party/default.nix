@@ -25,20 +25,23 @@ let
   cfg = config.qois.kanidm-relying-party;
   kanidm = config.qois.kanidm;
   sopsSecrets = config.sops.secrets;
+  inherit (config.networking) hostName;
 
   enabledParties = filterAttrs (_name: party: party.enable) cfg;
   consumingParties = filterAttrs (_name: party: party.consumer.enable) enabledParties;
 
+  sharedSecretsFile = party: kanidm.secretsFileFor party.consumerHost;
+
   kanidmSecret = party: {
     key = party.secretKey;
-    sopsFile = kanidm.secretsFile;
+    sopsFile = sharedSecretsFile party;
     owner = config.systemd.services.kanidm.serviceConfig.User;
     restartUnits = [ "kanidm.service" ];
   };
 
   consumerSecret = party: {
     key = party.secretKey;
-    sopsFile = kanidm.secretsFile;
+    sopsFile = sharedSecretsFile party;
     owner = party.consumer.user;
     inherit (party.consumer) group;
     restartUnits = [ "${party.consumer.unit}.service" ];
@@ -62,7 +65,7 @@ in
     description = ''
       OAuth2 relying parties of kanidm. An entry is declared on the host running kanidm and
       on the host running the relying party; each side sets up its part, both decrypting the
-      client secret from the shared `qois.kanidm.secretsFile`.
+      client secret from the sops file `qois.kanidm.secretsFileFor` gives for `consumerHost`.
     '';
     type = attrsOf (
       submodule (
@@ -75,6 +78,17 @@ in
               type = str;
               default = name;
               description = "OAuth2 client identifier registered with kanidm.";
+            };
+
+            consumerHost = mkOption {
+              type = str;
+              default = hostName;
+              defaultText = "config.networking.hostName";
+              description = ''
+                Name of the host running the relying party. Its shared sops file holds the
+                client secret. Set it on the host running kanidm when the relying party runs
+                elsewhere.
+              '';
             };
 
             secretKey = mkOption {

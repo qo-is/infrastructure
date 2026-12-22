@@ -209,7 +209,7 @@ in
             enable = true;
             package = kanidmPackage;
             domain = cfg.kanidmDomain;
-            secretsFile = mkForce config.sops.defaultSopsFile;
+            secretsFileFor = mkForce (_host: config.sops.defaultSopsFile);
           };
 
           networking.firewall.allowedTCPPorts = [

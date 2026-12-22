@@ -20,6 +20,7 @@ let
     attrs
     attrsOf
     either
+    functionTo
     listOf
     nonEmptyListOf
     nullOr
@@ -102,11 +103,11 @@ in
       description = "Port of the LDAPS interface.";
     };
 
-    secretsFile = mkOption {
-      type = path;
+    secretsFileFor = mkOption {
+      type = functionTo path;
       description = ''
-        sops file holding the secrets kanidm shares with its relying parties. It is
-        encrypted for the host it belongs to and for the host running kanidm.
+        Maps a relying party host name to the sops file holding the secrets kanidm shares
+        with it. The file is encrypted for that host and for the host running kanidm.
       '';
     };
 

@@ -1,8 +1,7 @@
 {
-  config,
   inputs,
   ...
 }:
 {
-  qois.kanidm.secretsFile = "${inputs.private}/nixos-modules/kanidm/${config.networking.hostName}.sops.yaml";
+  qois.kanidm.secretsFileFor = host: "${inputs.private}/nixos-modules/kanidm/${host}.sops.yaml";
 }
