@@ -20,7 +20,7 @@ let
     unique
     ;
   inherit (lib.types) listOf str;
-  inherit (pkgs) writeShellApplication;
+  inherit (pkgs) nextcloud35 writeShellApplication;
 
   cfg = config.qois.kanidm-nextcloud;
   party = config.qois.kanidm-relying-party.nextcloud;
@@ -95,6 +95,7 @@ in
         enable = true;
         inherit (cfg) consumerHost;
         displayName = "Nextcloud";
+        imageFile = "${nextcloud35}/core/img/favicon.svg";
         originUrl = "https://${cloud.domain}/apps/user_oidc/code";
         originLanding = "https://${cloud.domain}/";
         inherit roles;
