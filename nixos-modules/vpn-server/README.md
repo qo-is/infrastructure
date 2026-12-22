@@ -4,7 +4,24 @@ We run a [Tailscale](https://tailscale.com) compatible VPN service on [vpn.qo.is
 
 ## User and Client Management
 
-To register a new client on the `vpn.qo.is` host:, generate a pre-auth key and insert it in the client:
+### Single Sign-On
+
+`tailscale up --login-server https://vpn.qo.is` logs in through [id.qo.is](../kanidm/README.md) (`qois.kanidm-headscale`).
+Members of `vpn-users` and `sysadmin` may log in.
+
+```bash
+sops set private/nixos-modules/kanidm/cyprianspitz.sops.yaml \
+  '["kanidm"]["oauth2"]["headscale"]' "\"$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48)\""
+```
+
+If kanidm was unreachable when headscale started, restart headscale to enable SSO.
+
+An SSO user is distinct from a CLI-created user of the same name, which breaks `name@` ACL entries:
+log in all clients again with SSO, then `headscale users destroy` the old user.
+
+### Pre-auth Keys
+
+To register a client without SSO on the `vpn.qo.is` host, generate a pre-auth key and insert it in the client:
 
 ```bash
 headscale users create marlene.mayer
