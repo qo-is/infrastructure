@@ -14,7 +14,7 @@ using module.
 Per instance, a client secret shared with kanidm and a cookie secret of the serving host:
 
 ```bash
-export NAME=eacw
+export NAME=<name>
 sops set private/nixos-modules/kanidm/lindberg-webapps.sops.yaml \
   "[\"kanidm\"][\"oauth2\"][\"$NAME\"]" "\"$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48)\""
 sops set private/nixos-configurations/lindberg-webapps/secrets.sops.yaml \
@@ -23,8 +23,8 @@ sops set private/nixos-configurations/lindberg-webapps/secrets.sops.yaml \
 
 ## Access
 
-Add persons to the instance's group, e.g.:
+Add persons to the instance's group:
 
 ```bash
-kanidm group add-members static-page-elephantoandcreepywitchy-fh2-ch firstname.lastname
+kanidm group add-members <group> <person>
 ```

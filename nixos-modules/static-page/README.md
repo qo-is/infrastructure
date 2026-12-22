@@ -4,12 +4,11 @@ This module enables static nginx sites, with data served from "/var/lib/nginx-$i
 
 To deploy the site, a user `nginx-$id` is added, of which a `webroot` profile can be deployed, e.g. with deploy-rs.
 
-The page `id` defaults to the domain. Set a shorter one if `nginx-$domain` exceeds the 31 character limit of user names
-(e.g. `id = "eacw"` for `elephantoandcreepywitchy.fh2.ch`).
+The page `id` defaults to the domain. Set a shorter one if `nginx-$domain` exceeds the 31 character limit of user names.
 
 ## Single Sign-On
 
 Setting `sso = { group = "..."; port = ...; }` on a page restricts it to members of that kanidm
 group, through a [kanidm-oauth2-proxy](../kanidm-oauth2-proxy/README.md) instance named after
-the page id with dots replaced by dashes (e.g. `eacw`).
+the page id with dots replaced by dashes.
 Add its secrets as described there.
