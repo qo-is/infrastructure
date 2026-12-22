@@ -12,5 +12,4 @@ Setting `sso = { group = "..."; port = ...; }` on a page restricts it to members
 group, through a [kanidm-oauth2-proxy](../kanidm-oauth2-proxy/README.md) instance named after
 the page id with dots replaced by dashes.
 Add its secrets as described there.
-`sso.imageFile` sets the page's icon in the kanidm apps listing. It defaults to the globe from
-[Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache-2.0); `null` shows kanidm's default.
+`sso.imageFile` optionally sets the page's icon in the kanidm apps listing.
