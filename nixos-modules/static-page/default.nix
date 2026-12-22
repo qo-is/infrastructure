@@ -39,7 +39,7 @@ let
 
       imageFile = mkOption {
         type = types.nullOr types.path;
-        default = null;
+        default = ./sso-icon.svg;
         description = "Icon of the page in the kanidm apps listing, or kanidm's default if null.";
       };
     };
