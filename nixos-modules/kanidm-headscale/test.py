@@ -1,0 +1,97 @@
+import json
+import re
+
+
+def headscale_users(server):
+    users = json.loads(server.succeed("headscale users list --output json")) or []
+    return {user["name"]: user for user in users}
+
+
+def cookie_value(server, jar, name):
+    for line in server.succeed(f"cat {jar}").splitlines():
+        fields = line.split("\t")
+        if len(fields) == 7 and fields[5] == name:
+            return fields[6]
+    raise AssertionError(f"expected a {name} cookie in {jar}")
+
+
+def test(acme, server, caFile, kanidmDomain, vpnDomain, subtest, **_):
+    acme.wait_for_unit("pebble.service")
+    server.wait_for_unit("pebble-ca.service")
+    server.wait_for_unit("kanidm.service")
+    server.wait_for_unit("nginx.service")
+    server.wait_for_unit("headscale.service")
+    server.wait_for_unit("tailscaled.service")
+
+    with subtest("oauth2-client-provisioned"):
+        server.wait_until_succeeds(
+            f"curl -sf --cacert {caFile} https://{kanidmDomain}"
+            "/oauth2/openid/headscale/.well-known/openid-configuration"
+        )
+
+    with subtest("headscale-picks-up-oidc-after-kanidm-outage"):
+        server.systemctl("restart headscale.service")
+        server.wait_for_unit("headscale.service")
+        server.wait_until_succeeds(
+            f"curl -sf --cacert {caFile} https://{vpnDomain}/health"
+        )
+
+    with subtest("register-redirects-to-kanidm"):
+        server.execute(
+            f"tailscale up --login-server https://{vpnDomain} "
+            ">/tmp/tailscale-up.log 2>&1 &"
+        )
+        server.wait_until_succeeds("grep -c '/register/' /tmp/tailscale-up.log")
+        log = server.succeed("cat /tmp/tailscale-up.log")
+        match = re.search(rf"https://{re.escape(vpnDomain)}(:443)?/register/\S+", log)
+        assert match, f"expected an auth URL in the tailscale output:\n{log}"
+        auth_url = match.group(0)
+
+        redirect = server.succeed(
+            f"curl -s --cacert {caFile} -o /dev/null -w '%{{redirect_url}}' {auth_url}"
+        )
+        assert redirect.startswith(f"https://{kanidmDomain}/ui/oauth2"), (
+            f"expected a redirect to the kanidm authorisation endpoint but got '{redirect}'"
+        )
+        assert "client_id=headscale" in redirect, (
+            f"expected client_id=headscale in '{redirect}'"
+        )
+        assert "code_challenge=" in redirect, (
+            f"expected a PKCE code_challenge in '{redirect}'"
+        )
+
+    with subtest("login-denied-without-group"):
+        server.succeed("kanidm-test-person bob snakeoilBobPassword")
+        server.execute(
+            f"kanidm-oidc-login {auth_url} bob snakeoilBobPassword $(mktemp)"
+        )
+        assert "bob" not in headscale_users(server), "expected bob to be refused"
+
+    with subtest("login"):
+        server.succeed("kanidm-test-person alice snakeoilAlicePassword vpn-users")
+        jar = "/tmp/alice.cookies"
+        confirm_url = server.succeed(
+            f"kanidm-oidc-login {auth_url} alice snakeoilAlicePassword {jar}"
+        ).strip()
+        assert re.match(
+            rf"https://{re.escape(vpnDomain)}(:443)?/register/confirm/", confirm_url
+        ), (
+            f"expected to land on the headscale confirmation page but got '{confirm_url}'"
+        )
+
+        csrf_token = cookie_value(server, jar, "headscale_register_confirm")
+        server.succeed(
+            f"curl -sf --cacert {caFile} --cookie {jar} "
+            f"--data headscale_register_confirm={csrf_token} {confirm_url}"
+        )
+
+        server.wait_until_succeeds(
+            'tailscale status --json | grep -c \'"BackendState": "Running"\''
+        )
+        alice = headscale_users(server)["alice"]
+        assert alice["provider"] == "oidc", f"expected an oidc user: {alice}"
+
+        nodes = json.loads(server.succeed("headscale nodes list --output json"))
+        assert [node["user"]["name"] for node in nodes] == ["alice"], (
+            f"expected a single node of alice: {nodes}"
+        )
