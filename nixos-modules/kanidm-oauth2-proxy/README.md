@@ -7,7 +7,8 @@ domains each keep their own cookies and access groups.
 
 Members of the groups in `roles` may log in; `allowedGroups` lists the `groups` claim values
 nginx lets through. The virtual host's content (root, locations, TLS) is configured by the
-using module.
+using module. An optional `imageFile` (SVG, PNG, JPEG, GIF or WebP) replaces kanidm's default
+icon in the apps listing.
 
 ## Secrets
 

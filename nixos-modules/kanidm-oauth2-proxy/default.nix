@@ -27,6 +27,8 @@ let
     attrsOf
     bool
     listOf
+    nullOr
+    path
     port
     str
     submodule
@@ -164,6 +166,12 @@ in
               description = "Name of the application as shown in the kanidm apps listing.";
             };
 
+            imageFile = mkOption {
+              type = nullOr path;
+              default = null;
+              description = "Icon of the application in the kanidm apps listing, or kanidm's default if null.";
+            };
+
             roles = mkOption {
               type = attrsOf (listOf str);
               description = ''
@@ -200,7 +208,7 @@ in
     {
       qois.kanidm-relying-party = mapAttrs (name: instance: {
         enable = true;
-        inherit (instance) displayName roles;
+        inherit (instance) displayName imageFile roles;
         originUrl = "https://${instance.domain}/oauth2/callback";
         originLanding = "https://${instance.domain}/";
         consumer = {

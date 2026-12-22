@@ -16,6 +16,7 @@ let
   inherit (lib.types)
     attrsOf
     listOf
+    nullOr
     path
     str
     submodule
@@ -46,6 +47,7 @@ let
   kanidmClient = party: {
     inherit (party)
       displayName
+      imageFile
       originUrl
       originLanding
       roles
@@ -86,6 +88,12 @@ in
             displayName = mkOption {
               type = str;
               description = "Name of the application as shown in the kanidm apps listing.";
+            };
+
+            imageFile = mkOption {
+              type = nullOr path;
+              default = null;
+              description = "Icon of the application in the kanidm apps listing, or kanidm's default if null.";
             };
 
             originUrl = mkOption {

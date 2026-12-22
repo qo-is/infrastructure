@@ -36,6 +36,12 @@ let
         type = types.port;
         description = "Loopback port of the page's oauth2-proxy instance.";
       };
+
+      imageFile = mkOption {
+        type = types.nullOr types.path;
+        default = null;
+        description = "Icon of the page in the kanidm apps listing, or kanidm's default if null.";
+      };
     };
   };
 
@@ -115,7 +121,7 @@ in
           nameValuePair (replaceStrings [ "." ] [ "-" ] id) {
             enable = true;
             inherit domain;
-            inherit (sso) port;
+            inherit (sso) port imageFile;
             displayName = domain;
             roles.${sso.group} = [ sso.group ];
             allowedGroups = [ sso.group ];

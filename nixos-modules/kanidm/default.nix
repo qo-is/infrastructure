@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -8,23 +9,27 @@ let
     attrNames
     mapAttrs
     mapAttrsToList
+    mapNullable
     mkEnableOption
     mkIf
     mkMerge
     mkOption
     ;
+  inherit (lib.strings) sanitizeDerivationName;
   inherit (lib.types)
     attrs
     attrsOf
     either
     listOf
     nonEmptyListOf
+    nullOr
     package
     path
     port
     str
     submodule
     ;
+  inherit (pkgs) runCommandLocal;
 
   cfg = config.qois.kanidm;
 
@@ -48,10 +53,14 @@ let
     }
     // mapAttrs (_role: _values: appendedGroup [ ]) clientCfg.roles;
 
+  standaloneImage =
+    file: runCommandLocal (sanitizeDerivationName (baseNameOf file)) { } "cp ${file} $out";
+
   clientOauth2 =
     client: clientCfg:
     {
       inherit (clientCfg) displayName originUrl originLanding;
+      imageFile = mapNullable standaloneImage clientCfg.imageFile;
       basicSecretFile = clientCfg.secretFile;
       preferShortUsername = true;
       scopeMaps.${accessGroupName client} = clientCfg.scopes;
@@ -146,6 +155,12 @@ in
           originLanding = mkOption {
             type = str;
             description = "Page to land on when opening the application from the apps listing.";
+          };
+
+          imageFile = mkOption {
+            type = nullOr path;
+            default = null;
+            description = "Icon of the application in the kanidm apps listing, or kanidm's default if null.";
           };
 
           scopes = mkOption {
