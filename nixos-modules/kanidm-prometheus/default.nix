@@ -30,6 +30,7 @@ in
         inherit domain;
         port = 4180;
         displayName = "Prometheus";
+        imageFile = "${prometheus.package.src}/documentation/images/prometheus-logo.svg";
         roles.sysadmin = [ accessRole ];
         allowedGroups = [ accessRole ];
         consumer.enable = prometheus.enable;

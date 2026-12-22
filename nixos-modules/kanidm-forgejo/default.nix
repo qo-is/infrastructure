@@ -81,6 +81,7 @@ in
       qois.kanidm-relying-party.forgejo = {
         enable = true;
         displayName = "Forgejo";
+        imageFile = "${forgejo.package.data}/public/assets/img/logo.svg";
         originUrl = "https://${git.domain}/user/oauth2/${sourceName}/callback";
         originLanding = "https://${git.domain}/";
         roles = {

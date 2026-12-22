@@ -18,6 +18,7 @@ in
     qois.kanidm-relying-party.grafana = {
       enable = true;
       displayName = "Grafana";
+      imageFile = "${config.services.grafana.package}/share/grafana/public/img/grafana_icon.svg";
       originUrl = "https://${grafana.domain}/login/generic_oauth";
       originLanding = "https://${grafana.domain}/";
       roles.sysadmin = [ "GrafanaAdmin" ];
