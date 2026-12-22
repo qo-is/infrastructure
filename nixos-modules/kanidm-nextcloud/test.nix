@@ -34,9 +34,6 @@ in
         groups = [ "choir" ];
       };
 
-      # kanidm runs on the same node, so its domain resolves to a local address.
-      services.nextcloud.settings.allow_local_remote_servers = true;
-
       # Nextcloud's HTTP client only trusts its bundled CA list and imported certificates.
       systemd.services.nextcloud-kanidm-provider = {
         after = [ "pebble-ca.service" ];

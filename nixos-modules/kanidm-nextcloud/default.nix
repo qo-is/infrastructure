@@ -118,6 +118,8 @@ in
         extraApps = {
           inherit (nextcloud.package.passthru.packages.apps) user_oidc;
         };
+        # kanidm is reached through the backplane, at a private address.
+        settings.allow_local_remote_servers = true;
         settings.user_oidc = {
           auto_provision = true;
           # Links a login to the existing account with the same user id.
