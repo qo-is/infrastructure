@@ -15,6 +15,10 @@
     enable = true;
     consumerHost = "lindberg-nextcloud";
   };
+  qois.kanidm-headscale = {
+    enable = true;
+    consumerHost = "cyprianspitz";
+  };
   qois.static-page.enable = true;
   qois.postgresql.package = pkgs.postgresql_18;
   qois.postgresql.upgradeFrom = pkgs.postgresql_15;
