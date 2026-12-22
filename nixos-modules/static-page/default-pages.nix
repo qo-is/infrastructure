@@ -5,9 +5,11 @@
 {
 
   qois.static-page.pages = lib.mkDefault {
-    "travels.fabianhauser.ch" = {
+    "elephantoandcreepywitchy.fh2.ch" = {
+      id = "eacw";
+      domainAliases = [ "travels.fabianhauser.ch" ];
       sso = {
-        group = "static-page-travels-fabianhauser-ch";
+        group = "static-page-elephantoandcreepywitchy-fh2-ch";
         port = 4181;
       };
       authorizedKeys = [
