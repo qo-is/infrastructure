@@ -2,6 +2,8 @@
 
 Running on [cloud.qo.is](https://cloud.qo.is), contact someone from the board for administrative tasks.
 
+Users log in with their Nextcloud password or through [id.qo.is](../kanidm-nextcloud/README.md).
+
 At this time, we do not enforce any size limits or alike.
 
 We have some globally configured shared folders for our family members.

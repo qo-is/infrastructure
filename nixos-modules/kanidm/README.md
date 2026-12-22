@@ -44,6 +44,9 @@ sops set private/nixos-modules/kanidm/lindberg-webapps.sops.yaml \
 
 Relying parties are declared with `qois.kanidm-relying-party.<name>` (see
 `nixos-modules/kanidm-relying-party`), which provisions the client and both secret copies.
+If the relying party runs on another host, declare it there as well and set `consumerHost`
+to that host on the kanidm host, so both read the secret from its sops file
+(e.g. [kanidm-nextcloud](../kanidm-nextcloud/README.md)).
 Sites without their own OIDC support go through [kanidm-oauth2-proxy](../kanidm-oauth2-proxy/README.md).
 
 ## Administration
