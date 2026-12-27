@@ -55,7 +55,8 @@ reinitialize the policy and re-enroll every device:
 ```bash
 /run/current-system/systemd/lib/systemd/systemd-pcrlock remove-policy
 rm /var/lib/systemd/pcrlock.json
-/run/current-system/bin/switch-to-configuration boot # Or deploy, recreates the policy
+/run/current-system/bin/switch-to-configuration boot # Or deploy
+reboot # systemd-pcrlock-make-policy.service recreates the policy, unlock with the passphrase
 systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto \
   --tpm2-pcrlock=/var/lib/systemd/pcrlock.json <device> # Prompts for the passphrase
 ```

@@ -10,6 +10,11 @@ let
     ;
 
   lanzabooteNode = {
+    # lzbt reads the generation number from the system profile, which a test VM lacks.
+    systemd.tmpfiles.rules = [
+      "L+ /nix/var/nix/profiles/system-1-link - - - - /run/current-system"
+    ];
+
     virtualisation.useEFIBoot = true;
     virtualisation.tpm.enable = true;
     system.switch.enable = true;

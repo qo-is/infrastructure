@@ -9,7 +9,6 @@ let
   inherit (lib)
     attrNames
     drop
-    getExe
     getExe'
     head
     listToAttrs
@@ -31,22 +30,13 @@ let
     efibootmgr
     sbctl
     systemd
-    writeShellScriptBin
     ;
-  inherit (pkgs.stdenv.hostPlatform) system;
 
   cfg = config.qois.lanzaboote;
   luksDevices = config.boot.initrd.luks.devices;
   luksDeviceNames = attrNames luksDevices;
   hasLuksDevices = luksDeviceNames != [ ];
   inherit (config.boot.lanzaboote.measuredBoot) pcrlockPolicy;
-
-  # objcopy stamps each stub with the build time, so the per-ESP builds differ
-  # and the shared pcrlock component matches only one ESP:
-  # https://github.com/nix-community/lanzaboote/issues/649
-  lzbtWithReproducibleStubs = writeShellScriptBin "lzbt" ''
-    SOURCE_DATE_EPOCH=1 exec ${getExe inputs.lanzaboote.packages.${system}.lzbt} "$@"
-  '';
 
   mkAdditionalCryptenrollService =
     name:
@@ -117,7 +107,6 @@ in
 
     boot.lanzaboote = {
       enable = true;
-      package = lzbtWithReproducibleStubs;
       pkiBundle = "/var/lib/sbctl";
       inherit (cfg) extraEfiSysMountPoints;
 
@@ -132,6 +121,7 @@ in
 
       measuredBoot = {
         enable = true;
+        strict = false;
         pcrs = [
           0
           1
