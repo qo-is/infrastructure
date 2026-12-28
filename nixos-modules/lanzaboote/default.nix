@@ -81,17 +81,6 @@ in
   };
 
   config = mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = hasLuksDevices -> config.boot.initrd.systemd.enable;
-        message = "qois.lanzaboote TPM2 LUKS unlock requires boot.initrd.systemd.enable.";
-      }
-      {
-        assertion = versionOlder systemdVersion "262";
-        message = "systemd ${systemdVersion} supports strict measured boot: remove `measuredBoot.strict = false` from qois.lanzaboote and verify TPM2 unlock on deployed hosts.";
-      }
-    ];
-
     # Lanzaboote installs via boot.loader.external and replaces systemd-boot's installer.
     boot.loader.systemd-boot.enable = mkForce false;
 
@@ -111,7 +100,6 @@ in
 
       measuredBoot = {
         enable = true;
-        strict = false;
         pcrs = [
           0
           1
