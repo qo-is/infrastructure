@@ -68,6 +68,17 @@ let
     mapHostToAgeKey (getHostsWithSshKeys metaHostConfigs.qois.meta.hosts);
   toCommaList = concatStringsSep ",";
   kanidmHost = "lindberg-webapps";
+  forgejoHost = "lindberg-webapps";
+  sharedWith = host: serverKey: {
+    pgp = toCommaList userPgpKeys;
+    age = toCommaList (
+      userAgeKeys
+      ++ unique [
+        serverKey
+        serverAgeKeys.${host}
+      ]
+    );
+  };
 in
 writeText ".sops.yaml" (
   ''
@@ -94,17 +105,23 @@ writeText ".sops.yaml" (
 
       # Secrets kanidm shares with a relying party, readable by the relying party's host
       # and by the host running kanidm.
-      (mapAttrsToList (serverName: serverKey: {
-        path_regex = "private/nixos-modules/kanidm/${serverName}\.sops\.(yaml|json|env|ini)$";
-        pgp = toCommaList userPgpKeys;
-        age = toCommaList (
-          userAgeKeys
-          ++ unique [
-            serverKey
-            serverAgeKeys.${kanidmHost}
-          ]
-        );
-      }) serverAgeKeys)
+      (mapAttrsToList (
+        serverName: serverKey:
+        {
+          path_regex = "private/nixos-modules/kanidm/${serverName}\.sops\.(yaml|json|env|ini)$";
+        }
+        // sharedWith kanidmHost serverKey
+      ) serverAgeKeys)
+    ++
+
+      # Secrets a CI runner host shares with the host running Forgejo.
+      (mapAttrsToList (
+        serverName: serverKey:
+        {
+          path_regex = "private/nixos-modules/git-ci-runner/${serverName}\.sops\.(yaml|json|env|ini)$";
+        }
+        // sharedWith forgejoHost serverKey
+      ) serverAgeKeys)
     ++
 
       # Server specific secrets
