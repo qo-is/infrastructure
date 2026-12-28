@@ -66,7 +66,7 @@ in
           contacts
           deck
           groupfolders
-          # maps # Unsupported with nextcloud31, not widely used currently, so disable for now.
+          maps
           music
           news
           notes
