@@ -29,7 +29,7 @@ def test(server, subtest):
         )
         assert probe.strip() == "42", f"data lost across upgrade, got {probe!r}"
 
-        server.succeed("test -e /var/lib/postgresql/14/PG_VERSION")
+        server.succeed("test -e /var/lib/postgresql/15/PG_VERSION")
 
     with subtest("upgrade-is-idempotent"):
         server.succeed("systemctl restart postgresql-upgrade.service")

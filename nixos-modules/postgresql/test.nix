@@ -17,11 +17,11 @@
 
       services.postgresql.enable = true;
       services.postgresql.initdbArgs = [ "--data-checksums" ];
-      qois.postgresql.package = pkgs.postgresql_14;
+      qois.postgresql.package = pkgs.postgresql_15;
 
       specialisation.upgraded.configuration = {
         qois.postgresql.package = lib.mkForce pkgs.postgresql_18;
-        qois.postgresql.upgradeFrom = lib.mkForce pkgs.postgresql_14;
+        qois.postgresql.upgradeFrom = lib.mkForce pkgs.postgresql_15;
       };
     };
 }
