@@ -5,7 +5,15 @@
 
   qois.nginx.behindLoadbalancer = true;
   qois.vault.enable = true;
-  qois.git.enable = true;
+  qois.git = {
+    enable = true;
+    actionsRunners.lindberg-build = [
+      "default"
+      "nix0"
+      "nix1"
+      "nix2"
+    ];
+  };
   qois.kanidm.enable = true;
   qois.kanidm.package = pkgs.kanidmWithSecretProvisioning_1_12;
   qois.kanidm-grafana.enable = true;

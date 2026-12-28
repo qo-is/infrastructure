@@ -10,6 +10,11 @@ let
   cfg = config.qois.git;
 in
 {
+  imports = [
+    ./actions-runners.nix
+    ./secrets.nix
+  ];
+
   options.qois.git = {
     enable = mkEnableOption "Enable qois git service";
 
