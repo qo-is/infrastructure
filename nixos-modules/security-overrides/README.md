@@ -8,10 +8,10 @@ This commit is not a flake input, thus Renovate does not change it.
 
 ## Select the commit
 
-1. Find the backport pull request of the fix to `release-26.05`.
+1. Find the backport pull request of the fix to `release-26.11`.
    The [PR tracker](https://nixpk.gs/pr-tracker.html) shows which branches and channels have it.
 1. Use the merge commit of the backport.
-   If a channel (for example `nixos-26.05-small`) already has the fix, prefer the commit of that channel.
+   If a channel (for example `nixos-26.11-small`) already has the fix, prefer the commit of that channel.
    Hydra built it, thus CI must build less.
 1. Do not use a commit of `nixos-unstable`. The versions and dependencies are different from stable.
 1. If the backport is not merged, apply the patch of the pull request with `overrideAttrs` on the stable package.
@@ -81,8 +81,4 @@ If nixpkgs marks a package as insecure that we do not use, remove it from the op
 Use `warnWhenSecure` from `lib.nix`: it warns when the package has no `knownVulnerabilities` anymore.
 Then remove the workaround.
 
-Current workarounds:
-
-- `cloud-hypervisor` in `systemd.services.virtchd.path`:
-  the libvirtd module always adds it, but our hosts use QEMU only.
-  Fixed in nixpkgs `master` (55.0), not yet in `release-26.05`.
+Current workarounds: none.
