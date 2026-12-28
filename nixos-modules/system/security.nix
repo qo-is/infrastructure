@@ -18,6 +18,7 @@ in
   boot.kernel.sysctl."net.ipv4.conf.all.rp_filter" = mkDefault "1";
   boot.kernel.sysctl."net.ipv4.conf.default.log_martians" = mkDefault true;
   boot.kernel.sysctl."net.ipv4.conf.default.rp_filter" = mkDefault "1";
+  networking.firewall.checkReversePath = mkDefault true;
 
   # Ignore broadcast ICMP (mitigate SMURF)
   boot.kernel.sysctl."net.ipv4.icmp_echo_ignore_broadcasts" = mkDefault true;
