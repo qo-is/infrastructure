@@ -19,6 +19,7 @@ let
     mkOption
     nameValuePair
     pipe
+    versionOlder
     ;
   inherit (lib.types)
     attrsOf
@@ -36,6 +37,7 @@ let
   luksDevices = config.boot.initrd.luks.devices;
   luksDeviceNames = attrNames luksDevices;
   hasLuksDevices = luksDeviceNames != [ ];
+  systemdVersion = config.systemd.package.version;
   inherit (config.boot.lanzaboote.measuredBoot) pcrlockPolicy;
 
   mkAdditionalCryptenrollService =
@@ -95,6 +97,10 @@ in
         assertion = hasLuksDevices -> config.boot.initrd.systemd.enable;
         message = "qois.lanzaboote TPM2 LUKS unlock requires boot.initrd.systemd.enable.";
       }
+      {
+        assertion = versionOlder systemdVersion "262";
+        message = "systemd ${systemdVersion} supports strict measured boot: remove `measuredBoot.strict = false` from qois.lanzaboote and verify TPM2 unlock on deployed hosts.";
+      }
     ];
 
     # Lanzaboote installs via boot.loader.external and replaces systemd-boot's installer.
@@ -117,7 +123,7 @@ in
         includeMicrosoftKeys = true;
       };
 
-      configurationLimit = mkDefault 4;
+      configurationLimit = mkIf (versionOlder systemdVersion "263") (mkDefault 4);
 
       measuredBoot = {
         enable = true;
