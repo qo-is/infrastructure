@@ -185,8 +185,6 @@ in
 
       virtualisation.containers.storage.settings = {
         storage.driver = "btrfs";
-        storage.graphroot = "/var/lib/containers/storage";
-        storage.runroot = "/run/containers/storage";
       };
 
     }
