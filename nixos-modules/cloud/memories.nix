@@ -1,6 +1,6 @@
 {
   stdenv,
-  buildGo127Module,
+  buildGoModule,
   exiftool,
   fetchurl,
   ffmpeg-headless,
@@ -10,7 +10,7 @@
 }:
 let
   inherit (lib) getExe getExe' licenses;
-  version = "11.1.4";
+  version = "11.1.5";
 
   meta = {
     homepage = "https://apps.nextcloud.com/apps/memories";
@@ -18,7 +18,7 @@ let
     license = licenses.agpl3Only;
   };
 
-  go-vod = buildGo127Module {
+  go-vod = buildGoModule {
     pname = "go-vod";
     inherit version meta;
 
@@ -26,11 +26,11 @@ let
       owner = "pulsejet";
       repo = "memories";
       tag = "v${version}";
-      hash = "sha256-8ZGPfx3bQyUHoh0huuYgA5utCl69SVkRYz0+tumGOGY=";
+      hash = "sha256-A9xreE2po5sSl1FJmyYAuORDeAEMlaLJdsCo3G927sw=";
     };
 
     sourceRoot = "source/go-vod";
-    vendorHash = "sha256-rEJXO55TKg3GMV5/5JQsRf0tktzNQovY9ONtDFuznqk=";
+    vendorHash = "sha256-8dIV0Xdr8q4KTLmfX0/q29Py6hVpTFvPP1+JdwENvE4=";
   };
 in
 stdenv.mkDerivation {
@@ -39,7 +39,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://github.com/pulsejet/memories/releases/download/v${version}/memories.tar.gz";
-    hash = "sha256-ObXsa/F1M0Qy6MQJoEhNqGb/+QPGNJQsyzxBgJ+QY1M=";
+    hash = "sha256-YBcFX53LXmUlu0rS8zmN6Ri5LKDShWNbT08RcCgFBQg=";
   };
 
   patches = [
