@@ -10,7 +10,7 @@ The policy no longer matches after a firmware update or a changed firmware setti
 so the next boot asks for the passphrase. Lanzaboote updates the policy for new NixOS generations
 automatically.
 
-Requirements: systemd initrd (`boot.initrd.systemd.enable`), LUKS2 volumes, a TPM2 supported by
+Requirements: LUKS2 volumes, a TPM2 supported by
 `systemd-pcrlock` (check with `/run/current-system/systemd/lib/systemd/systemd-pcrlock is-supported`)
 and at most 4 generations on the ESP.
 

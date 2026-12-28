@@ -71,12 +71,11 @@ in
   };
 
   # Boot
-  boot.initrd.network.udhcpc.enable = true;
-
-  qois.luks-ssh = {
+  qois.initrd-ssh-unlock = {
     enable = true;
-    interface = "eth0";
+    interface = "enp5s0";
     sshPort = 2222;
+    sshHostKey = "/secrets/initrd_ssh_key_ed25519";
   };
 
   qois.backplane-net.enable = true;

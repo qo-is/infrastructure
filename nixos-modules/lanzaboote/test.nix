@@ -49,7 +49,6 @@ in
       device = "/dev/vda";
       fsType = "ext4";
     };
-    boot.initrd.systemd.enable = true;
     boot.initrd.luks.devices = {
       alpha.device = "/dev/vdb";
       beta.device = "/dev/vdc";

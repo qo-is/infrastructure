@@ -9,7 +9,6 @@ let
     mkEnableOption
     mkOption
     mkIf
-    mkForce
     types
     pipe
     attrValues
@@ -81,11 +80,6 @@ in
   };
 
   config = mkIf cfg.enable {
-    # qois.system.physical defaults these for the legacy busybox initrd; both
-    # are incompatible with (and asserted against by) systemd stage 1.
-    boot.initrd.systemd.enable = mkForce true;
-    boot.initrd.network.udhcpc.extraArgs = mkForce [ ];
-
     boot.initrd.systemd.network = {
       enable = true;
       networks."10-${cfg.interface}" = {

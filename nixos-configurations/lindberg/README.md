@@ -9,7 +9,7 @@ Reboot requires passphrase:
 sops decrypt --extract '["system"]["hdd"]' private/nixos-configurations/lindberg/secrets.sops.yaml
 
 # Insert passphrase:
-ssh -p 2222 root@lindberg.riedbach-ext.net.qo.is
+ssh -o RequestTTY=force -p 2222 root@lindberg.riedbach-ext.net.qo.is
 ```
 
 ## Hardware
