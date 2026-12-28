@@ -23,8 +23,6 @@ let
     ;
   inherit (lib.types)
     attrsOf
-    listOf
-    str
     submodule
     ;
   inherit (pkgs)
@@ -71,15 +69,6 @@ in
       UEFI Secure Boot via Lanzaboote with measured boot, binding all initrd
       LUKS devices to the TPM2 so they unlock without a passphrase
     '';
-
-    extraEfiSysMountPoints = mkOption {
-      type = listOf str;
-      default = [ ];
-      description = ''
-        Additional ESP mount points to install signed boot artifacts to, besides
-        `boot.loader.efi.efiSysMountPoint`. Used for mirrored multi-disk ESP setups.
-      '';
-    };
   };
 
   # Without tpm2-device, systemd-cryptsetup makes a single token attempt and
@@ -114,14 +103,9 @@ in
     boot.lanzaboote = {
       enable = true;
       pkiBundle = "/var/lib/sbctl";
-      inherit (cfg) extraEfiSysMountPoints;
 
       autoGenerateKeys.enable = true;
-      autoEnrollKeys = {
-        enable = true;
-        autoReboot = false;
-        includeMicrosoftKeys = true;
-      };
+      autoEnrollKeys.enable = true;
 
       configurationLimit = mkIf (versionOlder systemdVersion "263") (mkDefault 4);
 
@@ -141,7 +125,6 @@ in
         # policy, which the additional per-device services below reuse.
         autoCryptenroll = mkIf hasLuksDevices {
           enable = true;
-          autoReboot = false;
           device = luksDevices.${head luksDeviceNames}.device;
         };
       };

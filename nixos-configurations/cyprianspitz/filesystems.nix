@@ -19,10 +19,8 @@
   boot.loader.efi.efiSysMountPoint =
     config.disko.devices.disk.system-1.content.partitions.boot.content.mountpoint;
 
-  qois.lanzaboote = {
-    enable = true;
-    extraEfiSysMountPoints = [
-      config.disko.devices.disk.system-2.content.partitions.boot.content.mountpoint
-    ];
-  };
+  qois.lanzaboote.enable = true;
+  boot.lanzaboote.extraEfiSysMountPoints = [
+    config.disko.devices.disk.system-2.content.partitions.boot.content.mountpoint
+  ];
 }

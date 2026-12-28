@@ -28,10 +28,8 @@ let
       fsType = "tmpfs";
     };
 
-    qois.lanzaboote = {
-      enable = true;
-      extraEfiSysMountPoints = [ "/boot2" ];
-    };
+    qois.lanzaboote.enable = true;
+    boot.lanzaboote.extraEfiSysMountPoints = [ "/boot2" ];
   };
 in
 { config, ... }:
