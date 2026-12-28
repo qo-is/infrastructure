@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   inputs,
   ...
 }:
@@ -74,7 +73,6 @@ in
       dates = "weekly";
       options = "--delete-older-than 90d";
     };
-    package = pkgs.nixVersions.stable;
   };
 
   # Network services
