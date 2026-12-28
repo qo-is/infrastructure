@@ -10,7 +10,7 @@ def assert_oneshot_succeeded(server, unit):
     assert result == "success", f"{unit} result is {result}"
 
 
-def test(server, serverDomain, adminPass, apps, subtest):
+def test(server, serverDomain, userPass, apps, subtest):
     server.wait_for_unit("phpfpm-nextcloud.service")
     base_url = f"https://{serverDomain}"
 
@@ -35,11 +35,14 @@ def test(server, serverDomain, adminPass, apps, subtest):
         assert json.loads(status_php)["installed"], status_php
 
     with subtest("webdav round trip"):
-        dav_url = f"{base_url}/remote.php/dav/files/root/test.txt"
-        server.succeed("echo snakeoilContent > /tmp/upload.txt")
-        server.succeed(f"curl -sSf -u root:{adminPass} -T /tmp/upload.txt {dav_url}")
         server.succeed(
-            f"curl -sSf -u root:{adminPass} {dav_url} | diff - /tmp/upload.txt"
+            f"OC_PASS={userPass} nextcloud-occ user:add --password-from-env alice"
+        )
+        dav_url = f"{base_url}/remote.php/dav/files/alice/test.txt"
+        server.succeed("echo snakeoilContent > /tmp/upload.txt")
+        server.succeed(f"curl -sSf -u alice:{userPass} -T /tmp/upload.txt {dav_url}")
+        server.succeed(
+            f"curl -sSf -u alice:{userPass} {dav_url} | diff - /tmp/upload.txt"
         )
 
     with subtest("redis is used"):

@@ -12,12 +12,12 @@ let
     ;
   certs = import "${inputs.nixpkgs}/nixos/tests/common/acme/server/snakeoil-certs.nix";
   serverDomain = certs.domain;
-  adminPass = "snakeoilAdminPass";
+  userPass = "snakeoilUserPass";
 in
 { config, ... }:
 {
   args = {
-    inherit serverDomain adminPass;
+    inherit serverDomain userPass;
     apps = concatStringsSep "," (attrNames config.nodes.server.services.nextcloud.extraApps);
   };
 
@@ -27,9 +27,6 @@ in
       pkgs,
       ...
     }:
-    let
-      inherit (pkgs) writeText;
-    in
     {
       virtualisation.memorySize = 2048;
       virtualisation.cores = 2;
@@ -43,7 +40,6 @@ in
       };
 
       sops.secrets = mkForce { };
-      services.nextcloud.config.adminpassFile = mkForce "${writeText "nextcloud-admin-pass" adminPass}";
       qois.postgresql.package = pkgs.postgresql;
 
       services.nginx.virtualHosts.${serverDomain} = {

@@ -8,7 +8,7 @@ def test(subtest, webserver):
     indexContent = "It works!"
     webserver.succeed(f"mkdir -p {webserverRoot}")
     webserver.succeed(f"echo '{indexContent}' > {webserverRoot}/index.html")
-    webserver.succeed(f"chown -R {site_user}\: {webserverRoot}")
+    webserver.succeed(rf"chown -R {site_user}\: {webserverRoot}")
 
     # Helpers
     def curl_variable_test(node, variable, expected, url):
@@ -43,7 +43,7 @@ def test(subtest, webserver):
         )
 
     with subtest("example.com is a redirect to docs.example.com"):
-        webserver.succeed("grep -e '[^\.]example.com' /etc/hosts")
+        webserver.succeed(r"grep -e '[^\.]example.com' /etc/hosts")
 
         url = "http://example.com/index.html"
         expect_http_code(webserver, "301", url)

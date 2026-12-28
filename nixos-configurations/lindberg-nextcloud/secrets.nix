@@ -11,6 +11,5 @@ in
   sops.secrets = {
     "backup/system/password" = backupConfiguration;
     "backup/system/ssh-key" = backupConfiguration;
-    "nextcloud/admin" = { };
   };
 }

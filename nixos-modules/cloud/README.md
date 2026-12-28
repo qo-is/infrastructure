@@ -17,6 +17,12 @@ Groups are synced on every login: `sysadmin`, `nextcloud-users` and those in the
 The client secret lives at `["kanidm"]["oauth2"]["nextcloud"]` in
 `private/nixos-modules/kanidm/lindberg-nextcloud.sops.yaml`.
 
+## Administrators
+
+Members of `sysadmin` get `admin` through single sign-on.
+NixOS manages no admin account: the local `root` account is kept, and further local admins are created with
+`OC_PASS=... nextcloud-occ user:add --password-from-env --group admin <username>`.
+
 ## Backup / Restore
 
 1. Stop all related services: nextcloud, php-fpm, redis etc.

@@ -4,17 +4,15 @@ let
   inherit (lib) getExe;
   inherit (config.kanidmFixture) caDomain caFile;
   cloudDomain = "cloud.${caDomain}";
-  adminPass = "snakeoilAdminPass";
 in
 {
   imports = [ ../kanidm-relying-party/test-fixture.nix ];
 
   kanidmFixture = {
     oauth2Secrets.nextcloud = "snakeoilOauth2Secret";
-    secrets.nextcloud.admin = adminPass;
   };
 
-  args = { inherit cloudDomain adminPass; };
+  args = { inherit cloudDomain; };
 
   nodes.server =
     { config, ... }:

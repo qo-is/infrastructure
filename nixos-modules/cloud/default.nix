@@ -30,7 +30,6 @@ in
       type = types.package;
       description = "Which package to use for the Nextcloud instance.";
       relatedPackages = [
-        "nextcloud32"
         "nextcloud33"
         "nextcloud34"
         "nextcloud35"
@@ -43,11 +42,6 @@ in
     services.nginx.virtualHosts."${cfg.domain}" = {
       forceSSL = true;
       enableACME = true;
-    };
-
-    sops.secrets."nextcloud/admin" = with config.users.users.nextcloud; {
-      inherit group;
-      owner = name;
     };
 
     services.postgresql.enable = true;
@@ -63,15 +57,7 @@ in
 
       database.createLocally = true;
 
-      config = {
-        adminpassFile =
-          if config.sops.secrets ? "nextcloud/admin" then
-            config.sops.secrets."nextcloud/admin".path
-          else
-            null;
-        adminuser = "root";
-        dbtype = "pgsql";
-      };
+      config.dbtype = "pgsql";
 
       appstoreEnable = false;
       extraApps = {

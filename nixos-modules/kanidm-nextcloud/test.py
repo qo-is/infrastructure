@@ -56,7 +56,6 @@ def test(
     caFile,
     cloudDomain,
     kanidmDomain,
-    adminPass,
     idmAdminPassword,
     subtest,
     **_,
@@ -146,8 +145,3 @@ def test(
             "$(mktemp)"
         )
         server.fail("nextcloud-occ user:info carol")
-
-    with subtest("password-login-still-works"):
-        server.succeed(
-            f"curl -sSf --cacert {caFile} -u root:{adminPass} -X PROPFIND {dav}/root/"
-        )
