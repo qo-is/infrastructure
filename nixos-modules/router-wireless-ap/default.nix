@@ -81,15 +81,14 @@ in
             # hostapd requires bss to have names with the interface.
             ssid = cfg.ssid;
             authentication = {
-              mode = "wpa2-sha256";
+              mode = "wpa2-sha1";
               enableRecommendedPairwiseCiphers = true;
-              wpaPasswordFile = /secrets/wifi_${cfg.ssid};
+              wpaPasswordFile = "/secrets/wifi_${cfg.ssid}";
             };
             settings = {
               wme_enabled = 1;
-              ieee80211w = 0;
+              ieee80211w = lib.mkForce 0;
               sae_require_mfp = 0;
-              wpa_key_mgmt = lib.mkForce "WPA-PSK";
               wpa_pairwise = lib.mkForce "CCMP";
               rsn_pairwise = lib.mkForce "CCMP";
               bridge = "lan";
@@ -99,10 +98,9 @@ in
 
           settings = {
             wme_enabled = 1;
-            ieee80211w = 0;
+            ieee80211w = lib.mkForce 0;
             sae_require_mfp = 0;
             wpa = 2;
-            wpa_key_mgmt = lib.mkForce "WPA-PSK";
             wpa_pairwise = lib.mkForce "CCMP";
             rsn_pairwise = lib.mkForce "CCMP";
           };
