@@ -39,7 +39,7 @@ in
   config = mkIf (cfg.enable && config.boot.supportedFilesystems.btrfs or false) {
     services.telegraf.extraConfig.inputs.exec = [
       {
-        commands = [ (getExe btrfsStats) ];
+        commands = [ [ (getExe btrfsStats) ] ];
         data_format = "influx";
         interval = cfg.btrfsInterval;
         timeout = "10s";

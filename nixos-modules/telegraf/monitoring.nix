@@ -6,7 +6,6 @@
 }:
 let
   inherit (lib)
-    escapeShellArgs
     getExe
     mkEnableOption
     mkIf
@@ -102,13 +101,13 @@ in
 
         exec = map (b: {
           commands = [
-            (escapeShellArgs [
+            [
               (getExe forgejoBuildStatus)
               cfg.buildStatusUrl
               b.owner
               b.repo
               b.branch
-            ])
+            ]
           ];
           data_format = "influx";
           interval = cfg.buildStatusInterval;

@@ -35,7 +35,7 @@ in
 
     services.telegraf.extraConfig.inputs.exec = [
       {
-        commands = [ (getExe fwupdUpdates) ];
+        commands = [ [ (getExe fwupdUpdates) ] ];
         data_format = "influx";
         interval = cfg.fwupdInterval;
         timeout = "1m";

@@ -6,7 +6,6 @@
   ...
 }:
 let
-  inherit (lib) concatMapStringsSep escapeShellArg;
   inherit (pkgs) systemd writeShellApplication;
   cfg = config.qois.telegraf;
 
@@ -88,11 +87,7 @@ in
     (lib.mkIf (cfg.periodicJobs != [ ]) {
       qois.telegraf.serviceInputs.exec = [
         {
-          commands = [
-            "${systemdJobStatus}/bin/systemd-job-status ${
-              concatMapStringsSep " " escapeShellArg cfg.periodicJobs
-            }"
-          ];
+          commands = [ ([ "${systemdJobStatus}/bin/systemd-job-status" ] ++ cfg.periodicJobs) ];
           data_format = "influx";
           interval = cfg.periodicJobsInterval;
           timeout = "10s";
