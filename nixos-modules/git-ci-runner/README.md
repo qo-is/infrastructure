@@ -15,17 +15,18 @@ Uses previously built derivations, which speeds up builds. Note that user-config
 ⚠️ Builds use the system's nix-store in a unpriviledged mode, so derivations may be seen and used by other builds by this runner.
 Consequentially, don't use to build nix things that should stay secret (which is a bad idea anyway).
 
-## Create Secret Token
+## Registration
 
-To create a new token for registration, follow the steps outlined in the [Forgejo documentation](https://forgejo.org/docs/latest/user/actions/#forgejo-runner).
+Runners register from pre-shared secrets, see the `qois.git.actionsRunners` option.
+Remove runners that are gone in the Forgejo admin UI under *Actions → Runners*.
 
 ## Clear Runner Caches
 
 Under some circumstances, runner caches need to be cleared. This can be done with:
 
 ```bash
-cd /var/lib/private/gitea-runner/
-systemctl stop --all gitea-runner-*
+cd /var/lib/private/forgejo-runner/
+systemctl stop --all 'forgejo-runner-*'
 rm -r */.cache/
-systemctl start --all gitea-runner-*
+systemctl start --all 'forgejo-runner-*'
 ```

@@ -7,17 +7,67 @@
 let
   inherit (lib)
     genAttrs
+    genAttrs'
     genList
+    getExe
     mkEnableOption
+    mkForce
     mkIf
     mkMerge
     mkOption
+    recursiveUpdate
     types
     ;
+  inherit (pkgs) coreutils gnused writeShellApplication;
 
   cfg = config.qois.git-ci-runner;
+  runnerPackage = config.services.forgejo-runner.package;
   defaultInstanceName = "default";
+  nixInstanceNames = genList (n: "nix${toString n}") cfg.nixInstances;
+  instanceNames = [ defaultInstanceName ] ++ nixInstanceNames;
   fetchInterval = "20s";
+  uuidPlaceholder = "@UUID@";
+  tokenCredential = "server__connections__default__token_url";
+
+  secretName = instance: "forgejo/runner-secret/${instance}";
+  unitName = instance: "forgejo-runner-${instance}";
+
+  # Forgejo derives a runner's UUID from the first 16 bytes of its pre-shared secret,
+  # see `forgejo forgejo-cli actions register`.
+  writeRunnerConfig = writeShellApplication {
+    name = "forgejo-runner-write-config";
+    runtimeInputs = [
+      coreutils
+      gnused
+    ];
+    text = ''
+      config_file=$1
+      secret_file=$2
+      uuid=$(head -c 16 "$secret_file" | od -An -tx1 | tr -d ' \n' \
+        | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')
+      sed "s/${uuidPlaceholder}/$uuid/" "$config_file" > ./config.yaml
+    '';
+  };
+
+  mkInstance = instance: settings: {
+    enable = true;
+    settings = recursiveUpdate {
+      runner.fetch_interval = fetchInterval;
+      container.network = "host";
+      server.connections.default = {
+        url = "https://${cfg.domain}";
+        uuid = uuidPlaceholder;
+      };
+    } settings;
+    secrets.server.connections.default.token_url = config.sops.secrets.${secretName instance}.path;
+  };
+
+  mkInstanceService = instance: {
+    preStart = "${getExe writeRunnerConfig} ${
+      config.services.forgejo-runner.instances.${instance}.configFile
+    } \"$CREDENTIALS_DIRECTORY/${tokenCredential}\"";
+    serviceConfig.ExecStart = mkForce "${getExe runnerPackage} daemon --config ./config.yaml";
+  };
 in
 {
   options.qois.git-ci-runner = {
@@ -67,12 +117,20 @@ in
 
   config = mkIf cfg.enable (mkMerge [
     {
+      sops.secrets = genAttrs' instanceNames (instance: {
+        name = secretName instance;
+        value = {
+          sopsFile = config.qois.git.runnerSecretsFileFor config.networking.hostName;
+          restartUnits = [ "${unitName instance}.service" ];
+        };
+      });
 
-      sops.secrets."forgejo/runner-registration-token".restartUnits = [
-        "gitea-runner-${defaultInstanceName}.service"
-      ]
-      ++ (genList (n: "gitea-runner-nix${builtins.toString n}.service") cfg.nixInstances);
-
+      systemd.services = genAttrs' instanceNames (instance: {
+        name = unitName instance;
+        value = mkInstanceService instance;
+      });
+    }
+    {
       nix.settings = {
         trusted-substituters = cfg.trustedSubstituters;
         trusted-public-keys = cfg.trustedPublicKeys;
@@ -88,28 +146,17 @@ in
       };
       systemd.services.podman.environment.LOGGING = "--log-level=warn";
 
-      services.gitea-actions-runner = {
-        package = pkgs.forgejo-runner;
-        instances.${defaultInstanceName} = {
-          enable = true;
-          name = "${config.networking.hostName}-${defaultInstanceName}";
-          url = "https://${cfg.domain}";
-          tokenFile = config.sops.secrets."forgejo/runner-registration-token".path;
+      services.forgejo-runner.instances.${defaultInstanceName} = mkInstance defaultInstanceName {
+        log.level = "warn";
+        runner = {
+          capacity = 30;
           labels = [
             "ubuntu-latest:docker://gitea/runner-images:ubuntu-latest"
             "ubuntu-22.04:docker://ghcr.io/catthehacker/ubuntu:act-22.04"
             "docker:docker://code.forgejo.org/oci/alpine:3.20"
           ];
-          settings = {
-            log.level = "warn";
-            runner = {
-              capacity = 30;
-              fetch_interval = fetchInterval;
-            };
-            cache.enable = true; # TODO: This should probably be a central cache server?
-            container.network = "host";
-          };
         };
+        cache.enable = true; # TODO: This should probably be a central cache server?
       };
     }
 
@@ -189,89 +236,87 @@ in
 
     }
     {
-      systemd.services =
-        genAttrs (genList (n: "gitea-runner-nix${builtins.toString n}") cfg.nixInstances)
-          (_name: {
-            after = [
-              "gitea-runner-nix-image.service"
-            ];
-            requires = [
-              "gitea-runner-nix-image.service"
-            ];
+      systemd.services = genAttrs (map unitName nixInstanceNames) (_name: {
+        after = [
+          "gitea-runner-nix-image.service"
+        ];
+        requires = [
+          "gitea-runner-nix-image.service"
+        ];
 
-            # TODO: systemd confinment
-            serviceConfig = {
-              # Hardening (may overlap with DynamicUser=)
-              # The following options are only for optimizing output of systemd-analyze
-              AmbientCapabilities = "";
-              CapabilityBoundingSet = "";
-              # ProtectClock= adds DeviceAllow=char-rtc r
-              DeviceAllow = "";
-              NoNewPrivileges = true;
-              PrivateDevices = true;
-              PrivateMounts = true;
-              PrivateTmp = true;
-              PrivateUsers = true;
-              ProtectClock = true;
-              ProtectControlGroups = true;
-              ProtectHome = true;
-              ProtectHostname = true;
-              ProtectKernelLogs = true;
-              ProtectKernelModules = true;
-              ProtectKernelTunables = true;
-              ProtectSystem = "strict";
-              RemoveIPC = true;
-              RestrictNamespaces = true;
-              RestrictRealtime = true;
-              RestrictSUIDSGID = true;
-              UMask = "0066";
-              ProtectProc = "invisible";
-              SystemCallFilter = [
-                "~@clock"
-                "~@cpu-emulation"
-                "~@module"
-                "~@mount"
-                "~@obsolete"
-                "~@raw-io"
-                "~@reboot"
-                "~@swap"
-                # needed by go?
-                #"~@resources"
-                "~@privileged"
-                "~capset"
-                "~setdomainname"
-                "~sethostname"
-              ];
-              RestrictAddressFamilies = [
-                "AF_INET"
-                "AF_INET6"
-                "AF_UNIX"
-                "AF_NETLINK"
-              ];
+        # TODO: systemd confinment
+        serviceConfig = {
+          # Hardening (may overlap with DynamicUser=)
+          # The following options are only for optimizing output of systemd-analyze
+          AmbientCapabilities = "";
+          CapabilityBoundingSet = "";
+          # ProtectClock= adds DeviceAllow=char-rtc r
+          DeviceAllow = "";
+          NoNewPrivileges = true;
+          PrivateDevices = true;
+          PrivateMounts = true;
+          PrivateTmp = true;
+          PrivateUsers = true;
+          ProtectClock = true;
+          ProtectControlGroups = true;
+          ProtectHome = true;
+          ProtectHostname = true;
+          ProtectKernelLogs = true;
+          ProtectKernelModules = true;
+          ProtectKernelTunables = true;
+          ProtectSystem = "strict";
+          RemoveIPC = true;
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          RestrictSUIDSGID = true;
+          UMask = "0066";
+          ProtectProc = "invisible";
+          SystemCallFilter = [
+            "~@clock"
+            "~@cpu-emulation"
+            "~@module"
+            "~@mount"
+            "~@obsolete"
+            "~@raw-io"
+            "~@reboot"
+            "~@swap"
+            # needed by go?
+            #"~@resources"
+            "~@privileged"
+            "~capset"
+            "~setdomainname"
+            "~sethostname"
+          ];
+          RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+            "AF_NETLINK"
+          ];
 
-              # Needs network access
-              PrivateNetwork = false;
-              # Cannot be true due to Node
-              MemoryDenyWriteExecute = false;
+          # Needs network access
+          PrivateNetwork = false;
+          # Cannot be true due to Node
+          MemoryDenyWriteExecute = false;
 
-              # The more restrictive "pid" option makes `nix` commands in CI emit
-              # "GC Warning: Couldn't read /proc/stat"
-              # You may want to set this to "pid" if not using `nix` commands
-              ProcSubset = "all";
-              # Coverage programs for compiled code such as `cargo-tarpaulin` disable
-              # ASLR (address space layout randomization) which requires the
-              # `personality` syscall
-              # You may want to set this to `true` if not using coverage tooling on
-              # compiled code
-              LockPersonality = false;
+          # The more restrictive "pid" option makes `nix` commands in CI emit
+          # "GC Warning: Couldn't read /proc/stat"
+          # You may want to set this to "pid" if not using `nix` commands
+          ProcSubset = "all";
+          # Coverage programs for compiled code such as `cargo-tarpaulin` disable
+          # ASLR (address space layout randomization) which requires the
+          # `personality` syscall
+          # You may want to set this to `true` if not using coverage tooling on
+          # compiled code
+          LockPersonality = false;
 
-              # Note that this has some interactions with the User setting; so you may
-              # want to consult the systemd docs if using both.
-              DynamicUser = true;
-            };
-          });
+          # Note that this has some interactions with the User setting; so you may
+          # want to consult the systemd docs if using both.
+          DynamicUser = true;
+        };
+      });
 
-      services.gitea-actions-runner.instances =
+      services.forgejo-runner.instances =
         let
           storeDeps = pkgs.runCommand "store-deps" { } ''
             mkdir -p $out/bin
@@ -301,23 +346,18 @@ in
             cp -a "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt" $out/etc/ssl/certs/ca-bundle.crt
           '';
         in
-        genAttrs (genList (n: "nix${builtins.toString n}") cfg.nixInstances) (name: {
-          enable = true;
-          name = "${config.networking.hostName}-${name}";
-          url = "https://${cfg.domain}";
-          tokenFile = config.sops.secrets."forgejo/runner-registration-token".path;
-          labels = [ "nix:docker://gitea-runner-nix" ];
-          settings = {
-            runner.fetch_interval = fetchInterval;
+        genAttrs nixInstanceNames (
+          instance:
+          mkInstance instance {
+            runner.labels = [ "nix:docker://gitea-runner-nix" ];
             container.options = "-e NIX_BUILD_SHELL=/bin/bash -e PAGER=cat -e PATH=/bin -e SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt --device /dev/kvm -v /nix:/nix -v ${storeDeps}/bin:/bin -v ${storeDeps}/etc/ssl:/etc/ssl --user nixuser --device=/dev/kvm";
-            container.network = "host";
             container.valid_volumes = [
               "/nix"
               "${storeDeps}/bin"
               "${storeDeps}/etc/ssl"
             ];
-          };
-        });
+          }
+        );
     }
   ]);
 
