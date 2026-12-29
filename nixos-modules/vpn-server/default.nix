@@ -92,6 +92,7 @@ in
         port = 46084;
         settings = {
           server_url = "https://${cfg.domain}:443";
+          trusted_proxies = [ "${config.services.headscale.address}/32" ];
 
           log.level = "warn";
 
