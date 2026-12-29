@@ -183,6 +183,7 @@ in
           proxyPass = "http://127.0.0.1:${toString config.services.headscale.port}";
           proxyWebsockets = true;
           extraConfig = ''
+            proxy_buffering off;
             proxy_set_header True-Client-IP "";
           '';
         };
