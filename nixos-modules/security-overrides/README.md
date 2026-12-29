@@ -52,7 +52,7 @@ nix eval --raw .#nixosConfigurations.lindberg.config.services.nginx.package.vers
 nix build .#nixosConfigurations.lindberg.config.services.nginx.package --print-out-paths
 
 # Run a VM test that uses the package
-nix build .#checks.x86_64-linux.nixos-modules.entries.vm-test-run-grafana -L
+nix build .#checks.x86_64-linux.nixos-module-grafana -L
 ```
 
 Errors:

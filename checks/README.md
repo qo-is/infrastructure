@@ -13,15 +13,16 @@
 We test our nixos modules with [NixOS tests](https://nixos.org/manual/nixos/stable/index.html#sec-nixos-tests).
 Running nixos tests requires QEMU virtualisation, so make sure you have KVM virtualisation support enabled.
 
-Run all: `nix build .#checks.x86_64-linux.nixos-modules`\
-Run single test: `nix build .#checks.x86_64-linux.nixos-modules.entries.vm-test-run-testNameAsInDerivationName`
+Each module test is a separate check named `nixos-module-<module>`, so they evaluate and build independently.\
+Run all checks: `nix-fast-build` (as in CI) or `nix flake check`\
+Run single test: `nix build .#checks.x86_64-linux.nixos-module-moduleName`
 
 ### Run Test Interactively
 
 While implementing a test, it's advisable to debug problems via the interactive driver:
 
 ```bash
-nix run .#checks.x86_64-linux.nixos-modules.entries.vm-test-run-testNameAsInDerivationName.driverInteractive
+nix run .#checks.x86_64-linux.nixos-module-moduleName.driverInteractive
 ```
 
 Some errors are hidden when commands are executed through the testing framework.

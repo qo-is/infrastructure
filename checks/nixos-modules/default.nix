@@ -1,5 +1,4 @@
 {
-  linkFarmFromDrvs,
   isFolderWithFile,
   getSubDirs,
   lib,
@@ -18,6 +17,8 @@ let
     attrNames
     concatStringsSep
     pipe
+    nameValuePair
+    listToAttrs
     ;
   modulesBaseDir = ../../nixos-modules;
   mkTest =
@@ -95,6 +96,6 @@ in
 pipe modulesBaseDir [
   getSubDirs
   (filter (isFolderWithFile "test.nix" modulesBaseDir))
-  (map mkTest)
-  (linkFarmFromDrvs "nixos-modules")
+  (map (name: nameValuePair "nixos-module-${name}" (mkTest name)))
+  listToAttrs
 ]
