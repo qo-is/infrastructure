@@ -9,6 +9,7 @@
   ...
 }@inputs:
 let
+  inherit (pkgs.lib) concatMapAttrs mapAttrs' nameValuePair;
   nixosModuleTests = import ./nixos-modules {
     inherit (pkgs) lib testers;
     defaultModule = self.nixosModules.default;
@@ -16,7 +17,12 @@ let
     inherit (self.lib) getSubDirs isFolderWithFile;
   };
   nixosConfigurationBuilds = import ./nixos-configurations inputs;
-  deployChecks = deployPkgs.deploy-rs.lib.deployChecks self.deploy;
+  deployChecks = concatMapAttrs (
+    nodeName: node:
+    mapAttrs' (checkName: check: nameValuePair "${checkName}-${nodeName}" check) (
+      deployPkgs.deploy-rs.lib.deployChecks (self.deploy // { nodes.${nodeName} = node; })
+    )
+  ) self.deploy.nodes;
 in
 {
   ${system} = {
