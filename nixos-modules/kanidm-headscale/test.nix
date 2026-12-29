@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 { config, lib, ... }:
 let
   inherit (lib) mkForce;
@@ -17,7 +17,13 @@ in
     ];
   };
 
-  args = { inherit vpnDomain; };
+  args = {
+    inherit vpnDomain;
+    acmeIp = config.nodes.acme.networking.primaryIPAddress;
+  };
+
+  # Acts as a remote client, so headscale has to resolve its address from the proxy headers.
+  nodes.acme.environment.systemPackages = [ pkgs.curl ];
 
   nodes.server = {
     qois.kanidm-headscale.enable = true;
@@ -40,6 +46,12 @@ in
         stun_listen_addr = "0.0.0.0:3478";
       };
       urls = mkForce [ ];
+    };
+
+    # Requests are logged at info level.
+    services.headscale.settings.log = {
+      level = mkForce "info";
+      format = "json";
     };
 
     services.tailscale.enable = true;

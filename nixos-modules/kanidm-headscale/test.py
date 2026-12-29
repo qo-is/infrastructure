@@ -15,7 +15,22 @@ def cookie_value(server, jar, name):
     raise AssertionError(f"expected a {name} cookie in {jar}")
 
 
-def test(acme, server, caFile, kanidmDomain, vpnDomain, subtest, **_):
+def health_request_remotes(server):
+    entries = [
+        json.loads(line)
+        for line in server.succeed(
+            "journalctl -u headscale.service -o cat"
+        ).splitlines()
+        if line.startswith("{")
+    ]
+    return {
+        entry["remote"]
+        for entry in entries
+        if entry.get("message") == "http request" and entry.get("path") == "/health"
+    }
+
+
+def test(acme, server, caFile, kanidmDomain, vpnDomain, acmeIp, subtest, **_):
     acme.wait_for_unit("pebble.service")
     server.wait_for_unit("pebble-ca.service")
     server.wait_for_unit("kanidm.service")
@@ -34,6 +49,21 @@ def test(acme, server, caFile, kanidmDomain, vpnDomain, subtest, **_):
         server.wait_for_unit("headscale.service")
         server.wait_until_succeeds(
             f"curl -sf --cacert {caFile} https://{vpnDomain}/health"
+        )
+
+    with subtest("client-ip-forwarded"):
+        spoofed_ip = "203.0.113.7"
+        acme.succeed(
+            f"curl -4 -sfk -H 'True-Client-IP: {spoofed_ip}' -H 'X-Real-IP: {spoofed_ip}' "
+            f"https://{vpnDomain}/health"
+        )
+        server.wait_until_succeeds(
+            f'journalctl -u headscale.service -o cat | grep -cF \'"remote":"{acmeIp}"\''
+        )
+        remotes = health_request_remotes(server)
+        assert acmeIp in remotes, f"expected a /health request from {acmeIp}: {remotes}"
+        assert spoofed_ip not in remotes, (
+            f"expected {spoofed_ip} to be ignored: {remotes}"
         )
 
     with subtest("register-redirects-to-kanidm"):
