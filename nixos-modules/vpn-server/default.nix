@@ -72,7 +72,6 @@ in
           ;
       in
       [
-        config.services.headscale.port
         # open nginx ports to allow loadbalancer access from other backplane hosts
         defaultSSLListenPort
         defaultHTTPListenPort
