@@ -17,7 +17,10 @@ Members of the kanidm group `grafana.access` can pass the proxy. `sysadmin` is a
 After the proxy, Grafana logs you in automatically with the same kanidm account.
 To use a local account, open <https://monitoring.qo.is/login?disableAutoLogin>.
 
-`/api/health` does not go through the proxy login, because the monitoring uses it.
+These paths do not go through the proxy login:
+
+- `/api/` and `/apis/`, if the request has a service account token (`Bearer glsa_...`). Grafana verifies the token.
+- `/api/health`, for the monitoring.
 
 Basic auth and local accounts do not work without the proxy login.
 

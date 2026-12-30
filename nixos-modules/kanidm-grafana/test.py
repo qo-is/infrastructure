@@ -5,7 +5,13 @@ def test(acme, server, caFile, grafanaDomain, kanidmDomain, subtest, **_):
     origin = f"https://{grafanaDomain}"
     curl = f"curl -s --cacert {caFile}"
     status = f"{curl} -o /dev/null -w '%{{http_code}}'"
+    # Bypasses nginx, because the proxy does not let basic auth through.
+    admin_api = (
+        f"curl -sf --user testadmin:snakeoilpwd -H 'Host: {grafanaDomain}' "
+        "-H 'Content-Type: application/json'"
+    )
     local = "http://127.0.0.1:3000"
+
     acme.wait_for_unit("pebble.service")
     server.wait_for_unit("pebble-ca.service")
     server.wait_for_unit("kanidm.service")
@@ -76,6 +82,32 @@ def test(acme, server, caFile, grafanaDomain, kanidmDomain, subtest, **_):
         assert code == "307", f"expected an automatic login but got {code}"
         code = server.succeed(f"{local_status} '{local}/login?disableAutoLogin'")
         assert code == "200", f"expected the login form but got {code}"
+
+    with subtest("service-account-token"):
+        account = json.loads(
+            server.succeed(
+                f"{admin_api} {local}/api/serviceaccounts "
+                """--data '{"name": "test", "role": "Viewer"}'"""
+            )
+        )
+        token = json.loads(
+            server.succeed(
+                f"{admin_api} {local}/api/serviceaccounts/{account['id']}/tokens "
+                """--data '{"name": "test"}'"""
+            )
+        )["key"]
+        server.succeed(f"{curl} -f -H 'Authorization: Bearer {token}' {origin}/api/org")
+
+        code = server.succeed(
+            f"{status} -H 'Authorization: Bearer glsa_invalid' {origin}/api/org"
+        )
+        assert code == "401", f"expected grafana to reject the token but got {code}"
+
+        for path in ["/login", "/api/../login", "/api/..%2flogin"]:
+            code = server.succeed(
+                f"{status} --path-as-is -H 'Authorization: Bearer {token}' {origin}{path}"
+            )
+            assert code == "307", f"expected {path} to stay protected but got {code}"
 
     with subtest("basic-auth-denied"):
         code = server.succeed(f"{status} --user testadmin:snakeoilpwd {origin}/api/org")

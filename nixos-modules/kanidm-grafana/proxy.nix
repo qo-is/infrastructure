@@ -11,9 +11,13 @@ let
   grafana = config.qois.grafana;
   accessRole = "GrafanaAccess";
 
+  tokenAuthPath = "/oauth2/auth-or-token";
   proxied = {
     proxyPass = "http://${grafana.bind_ip}:${toString grafana.port}";
     proxyWebsockets = true;
+  };
+  api = proxied // {
+    extraConfig = "auth_request ${tokenAuthPath};";
   };
 in
 {
@@ -34,6 +38,18 @@ in
 
     (mkIf grafana.enable {
       services.nginx.virtualHosts.${grafana.domain}.locations = {
+        # API clients cannot log in interactively. Requests with a service account token skip
+        # the proxy, and grafana verifies the token. The login form stays protected.
+        "/api/" = api;
+        "/apis/" = api;
+        "= ${tokenAuthPath}".extraConfig = ''
+          internal;
+          if ($http_authorization ~ "^Bearer glsa_") {
+            return 204;
+          }
+          rewrite ^ /oauth2/auth last;
+        '';
+
         # Used by the blackbox monitoring.
         "= /api/health" = proxied // {
           extraConfig = "auth_request off;";
