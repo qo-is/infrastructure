@@ -49,6 +49,9 @@ to that host on the kanidm host, so both read the secret from its sops file
 (e.g. [Nextcloud](../cloud/README.md#single-sign-on), [VPN](../vpn-server/README.md#single-sign-on)).
 Sites without their own OIDC support go through [kanidm-oauth2-proxy](../kanidm-oauth2-proxy/README.md).
 
+Our Kanidm does not ask for consent at the first login to a declared client, because we operate
+all of them. To show the prompt, set `qois.kanidm.oauth2Clients.<client>.consentPrompt = true`.
+
 ## Administration
 
 Log in at [id.qo.is/ui](https://id.qo.is/ui).
