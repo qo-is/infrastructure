@@ -38,6 +38,7 @@ in
         enable = true;
         inherit (cfg) consumerHost;
         displayName = "VPN";
+        imageFile = "${headscale.package.src}/docs/assets/logo/headscale3-dots.svg";
         originUrl = "https://${vpn.domain}/oidc/callback";
         originLanding = "https://${vpn.domain}/";
         roles = {
