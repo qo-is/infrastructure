@@ -1,4 +1,4 @@
-def test(server, subtest):
+def test(server, subtest, old_version, new_version):
     server.wait_for_unit("postgresql.service")
     server.wait_for_unit("telegraf.service")
 
@@ -6,6 +6,9 @@ def test(server, subtest):
         server.wait_until_succeeds(
             "curl -s http://localhost:9273/metrics | grep -q postgresql_",
         )
+
+    if old_version == new_version:
+        return
 
     with subtest("major-version-upgrade"):
         server.succeed(
@@ -20,8 +23,8 @@ def test(server, subtest):
         server.wait_for_unit("postgresql.service")
 
         version = server.succeed("sudo -u postgres psql -tAc 'show server_version'")
-        assert version.strip().startswith("19"), (
-            f"expected server_version 19.x after upgrade, got {version!r}"
+        assert version.strip().startswith(new_version), (
+            f"expected server_version {new_version}.x after upgrade, got {version!r}"
         )
 
         probe = server.succeed(
@@ -29,7 +32,7 @@ def test(server, subtest):
         )
         assert probe.strip() == "42", f"data lost across upgrade, got {probe!r}"
 
-        server.succeed("test -e /var/lib/postgresql/18/PG_VERSION")
+        server.succeed(f"test -e /var/lib/postgresql/{old_version}/PG_VERSION")
 
     with subtest("upgrade-is-idempotent"):
         server.succeed("systemctl restart postgresql-upgrade.service")
