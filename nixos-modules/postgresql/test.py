@@ -20,8 +20,8 @@ def test(server, subtest):
         server.wait_for_unit("postgresql.service")
 
         version = server.succeed("sudo -u postgres psql -tAc 'show server_version'")
-        assert version.strip().startswith("18"), (
-            f"expected server_version 18.x after upgrade, got {version!r}"
+        assert version.strip().startswith("19"), (
+            f"expected server_version 19.x after upgrade, got {version!r}"
         )
 
         probe = server.succeed(
@@ -29,7 +29,7 @@ def test(server, subtest):
         )
         assert probe.strip() == "42", f"data lost across upgrade, got {probe!r}"
 
-        server.succeed("test -e /var/lib/postgresql/15/PG_VERSION")
+        server.succeed("test -e /var/lib/postgresql/18/PG_VERSION")
 
     with subtest("upgrade-is-idempotent"):
         server.succeed("systemctl restart postgresql-upgrade.service")
