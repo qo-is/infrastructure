@@ -29,7 +29,6 @@ in
     recommendedGzipSettings = true;
     recommendedBrotliSettings = true;
     logError = "stderr error";
-    proxyResolveWhileRunning = true;
     statusPage = config.services.nginx.enable;
 
     defaultListen = mkIf cfg.behindLoadbalancer (

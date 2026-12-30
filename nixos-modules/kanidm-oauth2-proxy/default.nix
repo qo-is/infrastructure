@@ -230,6 +230,13 @@ in
             assertion = length ports == length (unique ports);
             message = "qois.kanidm-oauth2-proxy instances must use distinct ports.";
           }
+          {
+            # With this option, nginx keeps the target of each location in $nix_proxy_target.
+            # The auth_request subrequest shares this variable with the protected location and
+            # overwrites it, so nginx sends the request to oauth2-proxy.
+            assertion = !config.services.nginx.proxyResolveWhileRunning;
+            message = "qois.kanidm-oauth2-proxy does not work with services.nginx.proxyResolveWhileRunning.";
+          }
         ];
 
       users.users.${user} = {
