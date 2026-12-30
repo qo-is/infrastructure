@@ -22,7 +22,7 @@ in
 {
   options.qois.initrd-ssh-unlock = {
     # Under systemd initrd, `cryptsetup-askpass` doesn't exist. Connect with
-    # `ssh -o RequestTTY=force -p <sshPort> root@<host>` and the forced
+    # `ssh -p <sshPort> root@<host>` (without a command) and the forced
     # `command="systemctl default"` on each authorized key runs the
     # equivalent: it prompts for any pending LUKS passphrases on the ssh TTY.
     enable = mkEnableOption "SSH-based remote LUKS unlock via systemd initrd";
