@@ -52,6 +52,8 @@ in
       enable = true;
       resolver.ipv6 = false; # TODO(6): Support IPv6
       resolver.addresses = cfg.dnsResolvers;
+      # The addresses of cache.nixos.org can change while nginx runs.
+      proxyResolveWhileRunning = true;
 
       proxyCachePath.nixpkgs-cache = {
         enable = true;
