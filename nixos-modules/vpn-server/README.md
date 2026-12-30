@@ -16,8 +16,11 @@ sops set private/nixos-modules/kanidm/cyprianspitz.sops.yaml \
 
 If kanidm was unreachable when headscale started, restart headscale to enable SSO.
 
-An SSO user is distinct from a CLI-created user of the same name, which breaks `name@` ACL entries:
-log in all clients again with SSO, then `headscale users destroy` the old user.
+An SSO user is distinct from a CLI-created user of the same name.
+A `name@` entry in `qois.vpn-server.wheelUsers` then matches both users, and headscale does not start.
+Refer to SSO users by their kanidm email in `qois.vpn-server.wheelUsers`.
+To migrate a CLI-created user, first replace its `name@` entry with the email and deploy,
+then log in all clients again with SSO and `headscale users destroy` the old user.
 
 ### Pre-auth Keys
 
@@ -28,7 +31,7 @@ headscale users create marlene.mayer
 headscale preauthkeys create --user marlene.mayer
 ```
 
-> ⚠️ For now, the username must be added to `qois.vpn-server.wheelUsers`.
+> ⚠️ For now, the username must be added to `qois.vpn-server.wheelUsers` as `marlene.mayer@`.
 > In the future, the VPN ACL might get more granular to allow for non-wheel users.
 
 Alternatively to using a pre-auth key, the register command shown when configuring the VPN client may be used.
