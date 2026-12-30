@@ -16,9 +16,7 @@ let
   inherit (config.qois.prometheus) domain;
   accessRole = "PrometheusAdmin";
 
-  # Not `proxyPass`: with proxyResolveWhileRunning it reads $nix_proxy_target, which the
-  # auth_request subrequest to /oauth2/auth overwrites with the oauth2-proxy URL.
-  proxyTo = port: "proxy_pass http://127.0.0.1:${toString port};";
+  proxyTo = port: "http://127.0.0.1:${toString port}";
 in
 {
   options.qois.kanidm-prometheus.enable = mkEnableOption "the prometheus and alertmanager web UIs behind kanidm single sign-on";
@@ -44,10 +42,10 @@ in
           forceSSL = true;
           enableACME = true;
           locations = {
-            "/".extraConfig = proxyTo prometheus.port;
+            "/".proxyPass = proxyTo prometheus.port;
           }
           // optionalAttrs prometheus.alertmanager.enable {
-            "${config.qois.alertmanager.routePrefix}/".extraConfig = proxyTo prometheus.alertmanager.port;
+            "${config.qois.alertmanager.routePrefix}/".proxyPass = proxyTo prometheus.alertmanager.port;
           };
         };
       };
