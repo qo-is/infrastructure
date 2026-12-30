@@ -3,8 +3,17 @@ import re
 
 
 def headscale_users(server):
-    users = json.loads(server.succeed("headscale users list --output json")) or []
-    return {user["name"]: user for user in users}
+    return json.loads(server.succeed("headscale users list --output json")) or []
+
+
+def oidc_user(server, name):
+    matches = [
+        user
+        for user in headscale_users(server)
+        if user["name"] == name and user.get("provider") == "oidc"
+    ]
+    assert len(matches) == 1, f"expected one oidc user {name}: {matches}"
+    return matches[0]
 
 
 def cookie_value(server, jar, name):
@@ -95,7 +104,12 @@ def test(acme, server, caFile, kanidmDomain, vpnDomain, acmeIp, subtest, **_):
         server.execute(
             f"kanidm-oidc-login {auth_url} bob snakeoilBobPassword $(mktemp)"
         )
-        assert "bob" not in headscale_users(server), "expected bob to be refused"
+        assert "bob" not in [user["name"] for user in headscale_users(server)], (
+            "expected bob to be refused"
+        )
+
+    with subtest("cli-user-shares-name-with-sso-user"):
+        server.succeed("headscale users create alice")
 
     with subtest("login"):
         server.succeed("kanidm-test-person alice snakeoilAlicePassword vpn-users")
@@ -118,10 +132,16 @@ def test(acme, server, caFile, kanidmDomain, vpnDomain, acmeIp, subtest, **_):
         server.wait_until_succeeds(
             'tailscale status --json | grep -c \'"BackendState": "Running"\''
         )
-        alice = headscale_users(server)["alice"]
-        assert alice["provider"] == "oidc", f"expected an oidc user: {alice}"
+        alice = oidc_user(server, "alice")
 
         nodes = json.loads(server.succeed("headscale nodes list --output json"))
-        assert [node["user"]["name"] for node in nodes] == ["alice"], (
-            f"expected a single node of alice: {nodes}"
+        assert [node["user"]["id"] for node in nodes] == [alice["id"]], (
+            f"expected a single node of the oidc user alice: {nodes}"
+        )
+
+    with subtest("restart-with-duplicate-user-name"):
+        server.systemctl("restart headscale.service")
+        server.wait_for_unit("headscale.service")
+        server.wait_until_succeeds(
+            f"curl -sf --cacert {caFile} https://{vpnDomain}/health"
         )

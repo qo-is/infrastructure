@@ -31,6 +31,7 @@ in
     qois.vpn-server = {
       enable = true;
       domain = vpnDomain;
+      wheelUsers = [ "alice@${config.kanidmFixture.caDomain}" ];
     };
     # Not behind a loadbalancer; the vpn-server ports would collide with kanidm's.
     services.nginx = {
