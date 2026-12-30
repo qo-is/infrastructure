@@ -13,7 +13,8 @@
   qois.git-ci-runner.enable = true;
   qois.git-ci-runner.nixInstances = 3;
   qois.attic.enable = true;
-  qois.postgresql.package = pkgs.postgresql_18;
+  qois.postgresql.package = pkgs.postgresql_19;
+  qois.postgresql.upgradeFrom = pkgs.postgresql_18;
   qois.renovate.enable = true;
 
   # Remove substituters that are hosted on this node, to prevent lockups

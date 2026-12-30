@@ -28,7 +28,8 @@
     consumerHost = "cyprianspitz";
   };
   qois.static-page.enable = true;
-  qois.postgresql.package = pkgs.postgresql_18;
+  qois.postgresql.package = pkgs.postgresql_19;
+  qois.postgresql.upgradeFrom = pkgs.postgresql_18;
 
   qois.prometheus.enable = true;
   qois.grafana.enable = true;
