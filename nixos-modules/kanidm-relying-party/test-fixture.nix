@@ -25,7 +25,6 @@ let
     age
     curl
     gnugrep
-    kanidmWithSecretProvisioning_1_12
     runCommand
     sops
     util-linux
@@ -35,7 +34,7 @@ let
 
   cfg = config.kanidmFixture;
   certs = import "${pkgs.path}/nixos/tests/common/acme/server/snakeoil-certs.nix";
-  kanidmPackage = kanidmWithSecretProvisioning_1_12;
+  kanidmPackage = pkgs.callPackage ../kanidm/package.nix { };
   ageKeyFile = "/var/lib/sops-nix/key.txt";
   idmAdminPassword = "snakeoilIdmAdminPassword";
 
@@ -207,7 +206,6 @@ in
 
           qois.kanidm = {
             enable = true;
-            package = kanidmPackage;
             domain = cfg.kanidmDomain;
             secretsFileFor = mkForce (_host: config.sops.defaultSopsFile);
           };

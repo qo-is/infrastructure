@@ -88,6 +88,8 @@ in
 
     package = mkOption {
       type = package;
+      default = pkgs.callPackage ./package.nix { };
+      defaultText = "pkgs.callPackage ./package.nix { }";
       description = "Kanidm package to use. Must support secret provisioning.";
     };
 
