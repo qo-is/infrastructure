@@ -49,8 +49,8 @@ in
           response_string_match = "\"20";
         }
         {
-          urls = [ "https://monitoring.qo.is/login" ];
-          response_string_match = "Grafana";
+          urls = [ "https://monitoring.qo.is/api/health" ];
+          response_string_match = "\"database\": *\"ok\"";
         }
         {
           urls = [ "https://attic.qo.is" ];
