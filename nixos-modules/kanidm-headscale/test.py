@@ -60,6 +60,14 @@ def test(acme, server, caFile, kanidmDomain, vpnDomain, acmeIp, subtest, **_):
             f"curl -sf --cacert {caFile} https://{vpnDomain}/health"
         )
 
+    with subtest("landing-page-redirects-to-docs"):
+        response = server.succeed(
+            f"curl -s --cacert {caFile} -o /dev/null "
+            f"-w '%{{http_code}} %{{redirect_url}}' https://{vpnDomain}/"
+        )
+        expected = "302 https://docs-ops.qo.is/nixos-modules/vpn-server/index.html"
+        assert response == expected, f"expected '{expected}' but got '{response}'"
+
     with subtest("client-ip-forwarded"):
         spoofed_ip = "203.0.113.7"
         acme.succeed(

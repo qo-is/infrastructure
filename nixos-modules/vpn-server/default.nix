@@ -178,6 +178,7 @@ in
       virtualHosts.${cfg.domain} = {
         forceSSL = true;
         enableACME = true;
+        locations."= /".return = "302 https://docs-ops.qo.is/nixos-modules/vpn-server/index.html";
         locations."/" = {
           proxyPass = "http://127.0.0.1:${toString config.services.headscale.port}";
           proxyWebsockets = true;
