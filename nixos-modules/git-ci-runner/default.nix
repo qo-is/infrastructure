@@ -18,7 +18,12 @@ let
     recursiveUpdate
     types
     ;
-  inherit (pkgs) coreutils gnused writeShellApplication;
+  inherit (pkgs)
+    coreutils
+    curl
+    gnused
+    writeShellApplication
+    ;
 
   cfg = config.qois.git-ci-runner;
   runnerPackage = config.services.forgejo-runner.package;
@@ -49,6 +54,18 @@ let
     '';
   };
 
+  # The runner exits if its first connection to Forgejo fails.
+  # The backplane network is not part of network-online.target, so wait until Forgejo answers.
+  waitForForgejo = writeShellApplication {
+    name = "forgejo-runner-wait-for-forgejo";
+    runtimeInputs = [ curl ];
+    text = ''
+      curl --silent --show-error --fail --output /dev/null \
+        --max-time 5 --retry 60 --retry-delay 2 --retry-max-time 60 --retry-all-errors \
+        "https://${cfg.domain}/api/healthz"
+    '';
+  };
+
   mkInstance = instance: settings: {
     enable = true;
     settings = recursiveUpdate {
@@ -63,9 +80,12 @@ let
   };
 
   mkInstanceService = instance: {
-    preStart = "${getExe writeRunnerConfig} ${
-      config.services.forgejo-runner.instances.${instance}.configFile
-    } \"$CREDENTIALS_DIRECTORY/${tokenCredential}\"";
+    preStart = ''
+      ${getExe writeRunnerConfig} ${
+        config.services.forgejo-runner.instances.${instance}.configFile
+      } "$CREDENTIALS_DIRECTORY/${tokenCredential}"
+      ${getExe waitForForgejo}
+    '';
     serviceConfig.ExecStart = mkForce "${getExe runnerPackage} daemon --config ./config.yaml";
   };
 in
