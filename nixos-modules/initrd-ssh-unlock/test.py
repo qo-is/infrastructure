@@ -1,7 +1,13 @@
 start_all()  # noqa: F821
 
 
-def test(subtest, client, server, serverdhcp, dhcpServerIp):
+def test(subtest, client, server, serverdhcp, dhcpServerIp, passphrase):
+    # Format first: the initrd waits only a limited time for the labelled disk.
+    serverdhcp.wait_until_succeeds("test -b /dev/vdb")
+    serverdhcp.succeed(
+        f"echo -n {passphrase} | cryptsetup luksFormat -q --iter-time=1 --label cryptdata /dev/vdb -"
+    )
+
     client.wait_for_unit("network.target")
     client.wait_for_unit("dnsmasq.service")
 
@@ -31,6 +37,15 @@ def test(subtest, client, server, serverdhcp, dhcpServerIp):
         "static ip: authorized key is forced to run systemctl default, not arbitrary commands"
     ):
         check_unlock(server, "192.168.1.2")
+
+    with subtest("dhcp: qois-disk-unlock unlocks the disk"):
+        serverdhcp.wait_until_succeeds("ls /run/systemd/ask-password/ask.*")
+        client.wait_for_open_port(2222, dhcpServerIp)
+        # qois-disk-unlock must run inside a git repository.
+        client.succeed(
+            "git init /root/repo && cd /root/repo && qois-disk-unlock lindberg"
+        )
+        serverdhcp.succeed("test -e /dev/mapper/cryptdata")
 
     with subtest("dhcp: initrd acquires a lease and serves SSH"):
         check_unlock(serverdhcp, dhcpServerIp)
