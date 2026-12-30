@@ -113,6 +113,13 @@ def test(
             kanidm_cli("group list-members idm_admins --name idm_admin")
         )
 
+    with subtest("oauth2-consent-prompt-disabled"):
+        consent = server.succeed(
+            kanidm_cli("system oauth2 get grafana --name idm_admin")
+            + " | grep oauth2_consent_prompt_enable"
+        )
+        assert "false" in consent, f"consent prompt is not disabled: {consent}"
+
     with subtest("entry-manager-idempotent"):
         server.succeed("systemctl restart kanidm.service")
         server.wait_for_unit("kanidm.service")
@@ -121,6 +128,13 @@ def test(
             " | grep -c 'kanidm entry managers: managing sysadmin'"
         ).strip()
         assert managed == "1", f"expected a single entry manager change, got {managed}"
+
+    with subtest("oauth2-consent-idempotent"):
+        changed = server.succeed(
+            "journalctl -u kanidm.service"
+            " | grep -c 'kanidm oauth2 consent: setting prompt of grafana'"
+        ).strip()
+        assert changed == "1", f"expected a single consent change, got {changed}"
 
     with subtest("domain-settings"):
         login = server.succeed(

@@ -74,6 +74,7 @@ in
     ./domain-settings.nix
     ./entry-managers.nix
     ./mail-sender.nix
+    ./oauth2-consent.nix
     ./secrets.nix
   ];
 

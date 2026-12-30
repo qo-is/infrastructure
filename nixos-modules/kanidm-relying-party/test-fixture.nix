@@ -24,7 +24,6 @@ let
   inherit (pkgs)
     age
     curl
-    gnugrep
     runCommand
     sops
     util-linux
@@ -98,38 +97,26 @@ let
     '';
   };
 
-  # Logs in at a relying party through kanidm's login and consent forms; prints the URL it
-  # lands on.
+  # Logs in at a relying party through kanidm's login form; prints the URL it lands on.
   oidcLogin = writeShellApplication {
     name = "kanidm-oidc-login";
-    runtimeInputs = [
-      curl
-      gnugrep
-    ];
+    runtimeInputs = [ curl ];
     text = ''
       start=$1
       username=$2
       password=$3
       jar=$4
       kanidm=https://${cfg.kanidmDomain}
-      page=$(mktemp)
 
       request() {
         curl --silent --show-error --fail --location --cacert ${cfg.caFile} \
-          --cookie "$jar" --cookie-jar "$jar" --output "$page" \
-          --write-out '%{url_effective}' "$@"
+          --cookie "$jar" --cookie-jar "$jar" --output /dev/null \
+          --write-out '%{url_effective}\n' "$@"
       }
 
       request "$start" > /dev/null
       request --data-urlencode "username=$username" "$kanidm/ui/login/begin" > /dev/null
-      url=$(request --data-urlencode "password=$password" "$kanidm/ui/login/pw")
-
-      token=$(grep -oP 'name="consent_token" value="\K[^"]+' "$page" || true)
-      if [[ -n "$token" ]]; then
-        url=$(request --data-urlencode "consent_token=$token" "$kanidm/ui/oauth2/consent")
-      fi
-
-      echo "$url"
+      request --data-urlencode "password=$password" "$kanidm/ui/login/pw"
     '';
   };
 in
