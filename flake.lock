@@ -262,10 +262,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797981012,
-        "narHash": "sha256-hosTMnfr+SW7D+0TZaGu/AyQ05ZtJ6A0wFVxN06uvHU=",
-        "rev": "c4a2772cf971dcac1172a3cf9ae1c81f6b450c2e",
-        "revCount": 37,
+        "lastModified": 1798625594,
+        "narHash": "sha256-8Jev8uqPm0rnuXvn3NGlX/AgxMIGYwe6n28mQcERRZ4=",
+        "ref": "refs/heads/main",
+        "rev": "4247958545b7b201f00091ab0bfa6726c6acc1f5",
+        "revCount": 38,
         "type": "git",
         "url": "file:./private"
       },
