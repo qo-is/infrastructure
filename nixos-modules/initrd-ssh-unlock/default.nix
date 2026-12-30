@@ -9,6 +9,7 @@ let
     mkEnableOption
     mkOption
     mkIf
+    mkForce
     types
     pipe
     attrValues
@@ -25,6 +26,8 @@ in
     # `ssh -p <sshPort> root@<host>` (without a command) and the forced
     # `command="systemctl default"` on each authorized key runs the
     # equivalent: it prompts for any pending LUKS passphrases on the ssh TTY.
+    # Devices never time out, so the boot waits for an unlock however late
+    # it comes, instead of falling into the emergency target.
     enable = mkEnableOption "SSH-based remote LUKS unlock via systemd initrd";
 
     interface = mkOption {
@@ -80,6 +83,8 @@ in
   };
 
   config = mkIf cfg.enable {
+    boot.initrd.systemd.settings.Manager.DefaultDeviceTimeoutSec = mkForce "infinity";
+
     boot.initrd.systemd.network = {
       enable = true;
       networks."10-${cfg.interface}" = {
