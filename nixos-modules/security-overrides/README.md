@@ -6,15 +6,17 @@ The overrides apply to all hosts.
 Each override takes the package from one pinned nixpkgs commit.
 This commit is not a flake input, thus Renovate does not change it.
 
-## Select the commit
+## Select the fix
 
-1. Find the backport pull request of the fix to `release-26.11`.
-   The [PR tracker](https://nixpk.gs/pr-tracker.html) shows which branches and channels have it.
-1. Use the merge commit of the backport.
-   If a channel (for example `nixos-26.11-small`) already has the fix, prefer the commit of that channel.
-   Hydra built it, thus CI must build less.
-1. Do not use a commit of `nixos-unstable`. The versions and dependencies are different from stable.
-1. If the backport is not merged, apply the patch of the pull request with `overrideAttrs` on the stable package.
+Find the backport pull request of the fix to `release-26.11`.
+The [PR tracker](https://nixpk.gs/pr-tracker.html) shows which branches and channels have it.
+Then use the first case that applies:
+
+1. The fix is in `nixos-26.11-small`: do not add an override. Update the input with `nix flake update nixpkgs`.
+1. The backport is merged, but not in the channel: add an override with the merge commit of the backport.
+1. The backport is not merged: apply the patch of the pull request with `overrideAttrs` on the stable package.
+
+Do not use a commit of `nixos-unstable`. The versions and dependencies are different from stable.
 
 Get the hash of the commit:
 
