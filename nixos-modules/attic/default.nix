@@ -27,6 +27,12 @@ in
       type = types.numbers.between 1 65536;
       default = 8080;
     };
+    environmentFile = mkOption {
+      description = "Environment file with the server token secret";
+      type = types.path;
+      default = config.sops.secrets."attic/server_token".path;
+      defaultText = ''config.sops.secrets."attic/server_token".path'';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -39,7 +45,7 @@ in
       # generate secret with
       # nix run system#openssl rand 64 | base64 -w0
       # ATTIC_SERVER_TOKEN_HS256_SECRET_BASE64="output from openssl"
-      environmentFile = config.sops.secrets."attic/server_token".path;
+      environmentFile = cfg.environmentFile;
 
       settings = {
         listen = "127.0.0.1:${toString cfg.port}";
