@@ -71,7 +71,8 @@ in
 
         garbage-collection.default-retention-period = "6 months";
 
-        database.url = "postgresql:///atticd?host=/run/postgresql";
+        # Set the user explicitly: sqlx cannot find the name of the process user and uses "anonymous".
+        database.url = "postgresql:///atticd?host=/run/postgresql&user=atticd";
       };
     };
 
