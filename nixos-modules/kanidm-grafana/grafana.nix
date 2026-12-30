@@ -42,6 +42,8 @@ in
       {
         enabled = true;
         name = kanidm.domain;
+        # `/login?disableAutoLogin` shows the login form for local accounts.
+        auto_login = true;
         client_id = party.clientId;
         client_secret = "$__file{${party.secretFiles.consumer}}";
         scopes = concatStringsSep " " party.scopes;

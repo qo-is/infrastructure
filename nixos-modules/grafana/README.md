@@ -10,6 +10,26 @@ Serves [Grafana](https://grafana.com/) behind nginx with TLS.
    - new users are not admins by default - which is sufficient (least priviledge)
    - Make user "editor" or "admin" of Main Org
 
+## Single Sign-On
+
+`qois.kanidm-grafana` puts Grafana behind [kanidm-oauth2-proxy](../kanidm-oauth2-proxy/README.md).
+Members of the kanidm group `grafana.access` can pass the proxy. `sysadmin` is a member of this group.
+After the proxy, Grafana logs you in automatically with the same kanidm account.
+To use a local account, open <https://monitoring.qo.is/login?disableAutoLogin>.
+
+`/api/health` does not go through the proxy login, because the monitoring uses it.
+
+Basic auth and local accounts do not work without the proxy login.
+
+The proxy has its own kanidm client. Create its secrets before the first deployment:
+
+```bash
+sops set private/nixos-modules/kanidm/lindberg-webapps.sops.yaml \
+  '["kanidm"]["oauth2"]["grafana-proxy"]' "\"$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48)\""
+sops set private/nixos-configurations/lindberg-webapps/secrets.sops.yaml \
+  '["oauth2-proxy"]["grafana-proxy"]["cookie-secret"]' "\"$(openssl rand -hex 16)\""
+```
+
 ## Secrets
 
 Grafana credentials and its data-source encryption key live in

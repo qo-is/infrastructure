@@ -10,7 +10,10 @@ let
   grafana = config.qois.grafana;
 in
 {
-  imports = [ ./grafana.nix ];
+  imports = [
+    ./grafana.nix
+    ./proxy.nix
+  ];
 
   options.qois.kanidm-grafana.enable = mkEnableOption "grafana single sign-on through kanidm";
 
