@@ -40,7 +40,7 @@ in
       default = defaultDnsRecords;
     };
     wheelUsers = mkOption {
-      description = "Users that can change configurations: the kanidm email for single sign-on users, `name@` for CLI-created users";
+      description = "Kanidm emails of users that can change configurations";
       type = listOf str;
       default = [ ];
     };

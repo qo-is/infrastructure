@@ -2,9 +2,7 @@
 
 We run a [Tailscale](https://tailscale.com) compatible VPN service on [vpn.qo.is](https://vpn.qo.is).
 
-## User and Client Management
-
-### Single Sign-On
+## Users
 
 `tailscale up --login-server https://vpn.qo.is` logs in through [id.qo.is](../kanidm/README.md) (`qois.kanidm-headscale`).
 Members of `vpn-users` and `sysadmin` may log in.
@@ -16,25 +14,8 @@ sops set private/nixos-modules/kanidm/cyprianspitz.sops.yaml \
 
 If kanidm was unreachable when headscale started, restart headscale to enable SSO.
 
-An SSO user is distinct from a CLI-created user of the same name.
-A `name@` entry in `qois.vpn-server.wheelUsers` then matches both users, and headscale does not start.
-Refer to SSO users by their kanidm email in `qois.vpn-server.wheelUsers`.
-To migrate a CLI-created user, first replace its `name@` entry with the email and deploy,
-then log in all clients again with SSO and `headscale users destroy` the old user.
-
-### Pre-auth Keys
-
-To register a client without SSO on the `vpn.qo.is` host, generate a pre-auth key and insert it in the client:
-
-```bash
-headscale users create marlene.mayer
-headscale preauthkeys create --user marlene.mayer
-```
-
-> ⚠️ For now, the username must be added to `qois.vpn-server.wheelUsers` as `marlene.mayer@`.
-> In the future, the VPN ACL might get more granular to allow for non-wheel users.
-
-Alternatively to using a pre-auth key, the register command shown when configuring the VPN client may be used.
+Refer to users by their kanidm email in `qois.vpn-server.wheelUsers`.
+A `name@` entry is ambiguous and keeps headscale from starting.
 
 ## ACL
 
@@ -75,7 +56,7 @@ To use the service, you can use a normal Tailscale client with following additio
 
 ### NixOS
 
-Sample config with automatic connectivity to VPN on boot:
+Sample config, then log in once with `tailscale up --login-server https://vpn.qo.is`:
 
 ```nix
 { config, pkgs, ... }: {
@@ -83,13 +64,10 @@ Sample config with automatic connectivity to VPN on boot:
     enable = true;
     openFirewall = true;
     useRoutingFeatures = "client";
-    authKeyFile = "/secrets/wireguard/tailscale-key"; # This is the pre-auth secret. Make sure it's only accessible by root.
-    extraUpFlags = [
-      "--operator"
-      "yourUserNameChangePlease"
+    extraSetFlags = [
+      "--operator=yourUserNameChangePlease"
       "--accept-routes"
       "--exit-node=100.64.0.5"
-      "--login-server=https://vpn.qo.is"
     ];
   };
 }
